@@ -7,6 +7,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Payment extends Model
 {
+    protected $fillable = [
+        'order_id',
+        'payment_method',
+        'amount',
+        'transaction_code',
+        'payment_status',
+        'paid_at',
+    ];
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
