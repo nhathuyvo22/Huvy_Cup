@@ -44,61 +44,63 @@ class DatabaseSeeder extends Seeder
             $deliveryRole = Role::updateOrCreate(['name' => 'delivery_staff'], ['description' => 'Nhân viên giao hàng']);
             $customerRole = Role::updateOrCreate(['name' => 'customer'], ['description' => 'Khách hàng']);
 
-            // 2. Users (đồng bộ role_id bằng updateOrCreate)
-            $admin = User::updateOrCreate(
-                ['email' => 'admin@huvycup.com'],
+            // 2. Users (dùng firstOrCreate để không ghi đè thông tin cá nhân, chỉ đồng bộ role_id nếu khác)
+            $sampleUsers = [
                 [
+                    'email' => 'admin@huvycup.com',
                     'role_id' => $adminRole->id,
                     'name' => 'Huvy Admin',
                     'phone' => '0901234567',
-                    'password' => Hash::make('password'),
-                    'status' => 'active',
-                ]
-            );
-
-            $barista = User::updateOrCreate(
-                ['email' => 'barista@huvycup.com'],
+                ],
                 [
+                    'email' => 'barista@huvycup.com',
                     'role_id' => $baristaRole->id,
                     'name' => 'Trần Pha Chế',
                     'phone' => '0903456789',
-                    'password' => Hash::make('password'),
-                    'status' => 'active',
-                ]
-            );
-
-            $staff = User::updateOrCreate(
-                ['email' => 'delivery@huvycup.com'],
+                ],
                 [
+                    'email' => 'delivery@huvycup.com',
                     'role_id' => $deliveryRole->id,
                     'name' => 'Nguyễn Văn Giao',
                     'phone' => '0904567890',
-                    'password' => Hash::make('password'),
-                    'status' => 'active',
-                ]
-            );
-
-            $customer1 = User::updateOrCreate(
-                ['email' => 'khach1@gmail.com'],
+                ],
                 [
+                    'email' => 'khach1@gmail.com',
                     'role_id' => $customerRole->id,
                     'name' => 'Trần Minh Anh',
                     'phone' => '0911222333',
-                    'password' => Hash::make('password'),
-                    'status' => 'active',
-                ]
-            );
-
-            $customer2 = User::updateOrCreate(
-                ['email' => 'khach2@gmail.com'],
+                ],
                 [
+                    'email' => 'khach2@gmail.com',
                     'role_id' => $customerRole->id,
                     'name' => 'Lê Bảo Ngọc',
                     'phone' => '0922333444',
-                    'password' => Hash::make('password'),
-                    'status' => 'active',
-                ]
-            );
+                ],
+            ];
+
+            $createdUsers = [];
+            foreach ($sampleUsers as $uData) {
+                $user = User::firstOrCreate(
+                    ['email' => $uData['email']],
+                    [
+                        'role_id' => $uData['role_id'],
+                        'name' => $uData['name'],
+                        'phone' => $uData['phone'],
+                        'password' => Hash::make('password'),
+                        'status' => 'active',
+                    ]
+                );
+
+                if ($user->role_id !== $uData['role_id']) {
+                    $user->update(['role_id' => $uData['role_id']]);
+                }
+
+                $createdUsers[$uData['email']] = $user;
+            }
+
+            $staff = $createdUsers['delivery@huvycup.com'];
+            $customer1 = $createdUsers['khach1@gmail.com'];
+            $customer2 = $createdUsers['khach2@gmail.com'];
 
             // 3. Categories
             $catTraSua = Category::firstOrCreate(['name' => 'Trà Sữa'], ['description' => 'Trà sữa truyền thống và hiện đại', 'status' => 'active']);
