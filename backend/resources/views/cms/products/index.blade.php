@@ -21,7 +21,7 @@
                     <th>Hình ảnh</th>
                     <th>Tên đồ uống</th>
                     <th>Danh mục</th>
-                    <th>Mô tả</th>
+                    <th>Giá theo Size</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
                 </tr>
@@ -41,7 +41,15 @@
                     </td>
                     <td class="fw-semibold">{{ $product->name }}</td>
                     <td><span class="badge bg-light text-dark border">{{ $product->category->name ?? 'N/A' }}</span></td>
-                    <td class="text-muted">{{ Str::limit($product->description, 45) }}</td>
+                    <td>
+                        @forelse($product->productSizes as $ps)
+                            <span class="badge bg-warning-subtle text-dark me-1">
+                                {{ $ps->size->name ?? '' }}: {{ number_format($ps->price, 0, ',', '.') }}đ
+                            </span>
+                        @empty
+                            <span class="text-muted small">Chưa cài giá</span>
+                        @endforelse
+                    </td>
                     <td>
                         @if($product->status === 'active')
                             <span class="badge bg-success-subtle text-success">Đang bán</span>

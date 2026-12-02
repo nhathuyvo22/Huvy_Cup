@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductSize extends Model
 {
+    protected $fillable = ['product_id', 'size_id', 'price', 'status'];
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

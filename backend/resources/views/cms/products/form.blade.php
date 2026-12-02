@@ -45,6 +45,27 @@
             @endif
         </div>
 
+        <div class="mb-3">
+            <label class="form-label fw-medium">Giá theo Size (VNĐ)</label>
+            <div class="row g-2">
+                @foreach($sizes as $size)
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text fw-bold">{{ $size->name }}</span>
+                        <input type="number"
+                               name="sizes[{{ $size->id }}]"
+                               class="form-control"
+                               min="0"
+                               step="1000"
+                               placeholder="Giá size {{ $size->name }}"
+                               value="{{ old('sizes.' . $size->id, $sizePrices[$size->id] ?? '') }}">
+                    </div>
+                </div>
+                @endforeach
+            </div>
+            <small class="text-muted">Để trống nếu đồ uống không bán size đó.</small>
+        </div>
+
         <div class="mb-4">
             <label class="form-label fw-medium">Mô tả</label>
             <textarea name="description" rows="3" class="form-control">{{ old('description', $product->description) }}</textarea>

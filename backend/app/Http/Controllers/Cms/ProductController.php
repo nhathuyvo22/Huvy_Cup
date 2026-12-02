@@ -5,20 +5,28 @@ namespace App\Http\Controllers\Cms;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductSize;
+use App\Models\Size;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
     public function index()
     {
-        $products = Product::with('category')->latest()->paginate(10);
+        $products = Product::with(['category', 'productSizes.size'])->latest()->paginate(10);
         return view('cms.products.index', compact('products'));
     }
 
     public function create()
     {
         $categories = Category::where('status', 'active')->get();
-        return view('cms.products.form', ['product' => new Product(), 'categories' => $categories]);
+        $sizes = Size::all();
+        return view('cms.products.form', [
+            'product' => new Product(),
+            'categories' => $categories,
+            'sizes' => $sizes,
+            'sizePrices' => [],
+        ]);
     }
 
     public function store(Request $request)
@@ -29,6 +37,8 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'status' => 'required|in:active,inactive',
             'image' => 'nullable|image|max:2048',
+            'sizes' => 'nullable|array',
+            'sizes.*' => 'nullable|numeric|min:0',
         ]);
 
         if ($request->hasFile('image')) {
@@ -38,7 +48,8 @@ class ProductController extends Controller
             $data['image'] = 'uploads/products/' . $filename;
         }
 
-        Product::create($data);
+        $product = Product::create($data);
+        $this->syncProductSizes($product, $request->input('sizes', []));
 
         return redirect()->route('cms.products.index')->with('success', 'Thêm đồ uống thành công!');
     }
@@ -46,7 +57,10 @@ class ProductController extends Controller
     public function edit(Product $product)
     {
         $categories = Category::all();
-        return view('cms.products.form', compact('product', 'categories'));
+        $sizes = Size::all();
+        $sizePrices = $product->productSizes()->pluck('price', 'size_id')->toArray();
+
+        return view('cms.products.form', compact('product', 'categories', 'sizes', 'sizePrices'));
     }
 
     public function update(Request $request, Product $product)
@@ -57,6 +71,8 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'status' => 'required|in:active,inactive',
             'image' => 'nullable|image|max:2048',
+            'sizes' => 'nullable|array',
+            'sizes.*' => 'nullable|numeric|min:0',
         ]);
 
         if ($request->hasFile('image')) {
@@ -67,6 +83,7 @@ class ProductController extends Controller
         }
 
         $product->update($data);
+        $this->syncProductSizes($product, $request->input('sizes', []));
 
         return redirect()->route('cms.products.index')->with('success', 'Cập nhật đồ uống thành công!');
     }
@@ -75,5 +92,21 @@ class ProductController extends Controller
     {
         $product->delete();
         return redirect()->route('cms.products.index')->with('success', 'Đã xóa đồ uống!');
+    }
+
+    private function syncProductSizes(Product $product, array $sizes): void
+    {
+        foreach ($sizes as $sizeId => $price) {
+            if ($price !== null && $price !== '') {
+                ProductSize::updateOrCreate(
+                    ['product_id' => $product->id, 'size_id' => $sizeId],
+                    ['price' => $price, 'status' => 'active']
+                );
+            } else {
+                ProductSize::where('product_id', $product->id)
+                    ->where('size_id', $sizeId)
+                    ->delete();
+            }
+        }
     }
 }
