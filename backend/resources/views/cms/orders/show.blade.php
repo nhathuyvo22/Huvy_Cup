@@ -45,7 +45,7 @@
 
         <div class="hc-card p-4">
             <h6 class="fw-bold mb-3">Lịch sử trạng thái đơn hàng</h6>
-            @forelse($order->orderStatusHistories()->latest('created_at')->get() as $history)
+            @forelse($order->orderStatusHistories as $history)
                 <div class="d-flex justify-content-between align-items-start border-bottom py-2">
                     <div>
                         <span class="badge bg-secondary-subtle text-secondary">{{ $history->old_status }}</span>
@@ -72,6 +72,9 @@
             <p class="mb-1"><strong>Người nhận:</strong> {{ $order->receiver_name }}</p>
             <p class="mb-1"><strong>SĐT:</strong> {{ $order->receiver_phone }}</p>
             <p class="mb-1"><strong>Hình thức:</strong> {{ $order->delivery_method }}</p>
+            @if($order->delivery_method === 'delivery')
+                <p class="mb-1"><strong>Nhân viên giao:</strong> {{ $order->deliveryStaff->name ?? 'Chưa phân công' }}</p>
+            @endif
             <p class="mb-1"><strong>Địa chỉ:</strong> {{ $order->delivery_address }}</p>
             <p class="mb-0"><strong>Ghi chú:</strong> {{ $order->note ?? 'Không có' }}</p>
         </div>
@@ -82,13 +85,26 @@
                 @csrf @method('PATCH')
                 <div class="mb-3">
                     <label class="form-label fw-medium">Trạng thái đơn</label>
-                    <select name="order_status" class="form-select">
+                    <select name="order_status" id="orderStatusSelect" class="form-select">
                         <option value="{{ $order->order_status }}" selected>{{ $order->order_status }} (Hiện tại)</option>
                         @foreach($allowedNextStatuses as $nextStatus)
                             <option value="{{ $nextStatus }}">{{ $nextStatus }}</option>
                         @endforeach
                     </select>
                 </div>
+                @if(in_array('assigned', $allowedNextStatuses))
+                <div class="mb-3" id="deliveryStaffWrapper" style="display: none;">
+                    <label class="form-label fw-medium">Phân công nhân viên giao hàng <span class="text-danger">*</span></label>
+                    <select name="delivery_staff_id" id="deliveryStaffSelect" class="form-select">
+                        <option value="">-- Chọn nhân viên giao hàng --</option>
+                        @foreach($deliveryStaffs as $staff)
+                            <option value="{{ $staff->id }}" {{ old('delivery_staff_id', $order->delivery_staff_id) == $staff->id ? 'selected' : '' }}>
+                                {{ $staff->name }} ({{ $staff->phone ?? $staff->email }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                @endif
                 <div class="mb-3">
                     <label class="form-label fw-medium">Ghi chú thay đổi</label>
                     <input type="text" name="note" class="form-control" placeholder="VD: Đã xác nhận với khách...">
@@ -107,3 +123,25 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    const statusSelect = document.getElementById('orderStatusSelect');
+    const staffWrapper = document.getElementById('deliveryStaffWrapper');
+    const staffSelect = document.getElementById('deliveryStaffSelect');
+
+    function toggleDeliveryStaff() {
+        if (!statusSelect || !staffWrapper) return;
+        const isAssigned = statusSelect.value === 'assigned';
+        staffWrapper.style.display = isAssigned ? 'block' : 'none';
+        if (staffSelect) {
+            staffSelect.required = isAssigned;
+        }
+    }
+
+    if (statusSelect) {
+        statusSelect.addEventListener('change', toggleDeliveryStaff);
+        toggleDeliveryStaff();
+    }
+</script>
+@endpush
