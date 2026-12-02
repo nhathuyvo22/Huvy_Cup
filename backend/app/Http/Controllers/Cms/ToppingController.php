@@ -28,7 +28,6 @@ class ToppingController extends Controller
             'status' => 'required|in:active,inactive',
         ]);
 
-        Topping::unguard();
         Topping::create($data);
 
         return redirect()->route('cms.toppings.index')->with('success', 'Thêm topping thành công!');
@@ -48,7 +47,6 @@ class ToppingController extends Controller
             'status' => 'required|in:active,inactive',
         ]);
 
-        Topping::unguard();
         $topping->update($data);
 
         return redirect()->route('cms.toppings.index')->with('success', 'Cập nhật topping thành công!');

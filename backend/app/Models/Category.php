@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
+    protected $fillable = ['name', 'description', 'image', 'status'];
+
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);

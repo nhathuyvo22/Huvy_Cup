@@ -38,7 +38,6 @@ class ProductController extends Controller
             $data['image'] = 'uploads/products/' . $filename;
         }
 
-        Product::unguard();
         Product::create($data);
 
         return redirect()->route('cms.products.index')->with('success', 'Thêm đồ uống thành công!');
@@ -67,7 +66,6 @@ class ProductController extends Controller
             $data['image'] = 'uploads/products/' . $filename;
         }
 
-        Product::unguard();
         $product->update($data);
 
         return redirect()->route('cms.products.index')->with('success', 'Cập nhật đồ uống thành công!');

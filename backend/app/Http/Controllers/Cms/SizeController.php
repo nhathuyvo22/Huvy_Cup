@@ -26,7 +26,6 @@ class SizeController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
-        Size::unguard();
         Size::create($data);
 
         return redirect()->route('cms.sizes.index')->with('success', 'Thêm size thành công!');
@@ -44,7 +43,6 @@ class SizeController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
-        Size::unguard();
         $size->update($data);
 
         return redirect()->route('cms.sizes.index')->with('success', 'Cập nhật size thành công!');

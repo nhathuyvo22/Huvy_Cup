@@ -9,6 +9,23 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
+    protected $fillable = [
+        'user_id',
+        'delivery_staff_id',
+        'order_code',
+        'delivery_method',
+        'delivery_address',
+        'receiver_name',
+        'receiver_phone',
+        'subtotal',
+        'delivery_fee',
+        'total_amount',
+        'payment_method',
+        'payment_status',
+        'order_status',
+        'note',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

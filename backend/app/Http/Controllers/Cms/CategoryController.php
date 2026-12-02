@@ -27,7 +27,6 @@ class CategoryController extends Controller
             'status' => 'required|in:active,inactive',
         ]);
 
-        Category::unguard();
         Category::create($data);
 
         return redirect()->route('cms.categories.index')->with('success', 'Thêm danh mục thành công!');
@@ -46,7 +45,6 @@ class CategoryController extends Controller
             'status' => 'required|in:active,inactive',
         ]);
 
-        Category::unguard();
         $category->update($data);
 
         return redirect()->route('cms.categories.index')->with('success', 'Cập nhật danh mục thành công!');

@@ -8,6 +8,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OrderItem extends Model
 {
+    protected $fillable = [
+        'order_id',
+        'product_id',
+        'product_name',
+        'size_name',
+        'unit_price',
+        'quantity',
+        'sugar_level',
+        'ice_level',
+        'subtotal',
+        'note',
+    ];
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Size extends Model
 {
+    protected $fillable = ['name', 'description'];
+
     public function productSizes(): HasMany
     {
         return $this->hasMany(ProductSize::class);

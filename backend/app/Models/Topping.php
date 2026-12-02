@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Topping extends Model
 {
+    protected $fillable = ['name', 'description', 'price', 'image', 'status'];
+
     public function productToppings(): HasMany
     {
         return $this->hasMany(ProductTopping::class);

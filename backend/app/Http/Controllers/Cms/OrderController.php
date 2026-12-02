@@ -20,7 +20,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        $order->load(['user', 'deliveryStaff', 'orderItems.toppings', 'payment']);
+        $order->load(['user', 'deliveryStaff', 'orderItems.orderItemToppings', 'payment']);
         return view('cms.orders.show', compact('order'));
     }
 
@@ -31,7 +31,6 @@ class OrderController extends Controller
             'payment_status' => 'required|in:unpaid,paid,refunded',
         ]);
 
-        Order::unguard();
         $order->update($data);
 
         return back()->with('success', 'Cập nhật trạng thái đơn hàng thành công!');
