@@ -20,16 +20,18 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            // 1. Chuẩn hóa 4 vai trò cũ -> mới (bảo toàn users & khóa ngoại)
+            // 1. Chuẩn hóa 4 vai trò cũ -> mới (so sánh phân biệt hoa/thường bằng PHP ===)
             $roleMap = [
                 'Admin' => 'admin',
                 'Staff' => 'delivery_staff',
                 'Customer' => 'customer',
             ];
 
+            $existingRoles = Role::all();
+
             foreach ($roleMap as $oldName => $newName) {
-                $oldRole = Role::where('name', $oldName)->first();
-                $newRole = Role::where('name', $newName)->first();
+                $oldRole = $existingRoles->first(fn ($role) => $role->name === $oldName);
+                $newRole = $existingRoles->first(fn ($role) => $role->name === $newName);
 
                 if ($oldRole && $newRole && $oldRole->id !== $newRole->id) {
                     User::where('role_id', $oldRole->id)->update(['role_id' => $newRole->id]);
