@@ -42,6 +42,28 @@
                 <div class="fs-5 fw-bold text-danger mt-1">Tổng cộng: {{ number_format($order->total_amount, 0, ',', '.') }}đ</div>
             </div>
         </div>
+
+        <div class="hc-card p-4">
+            <h6 class="fw-bold mb-3">Lịch sử trạng thái đơn hàng</h6>
+            @forelse($order->orderStatusHistories()->latest('created_at')->get() as $history)
+                <div class="d-flex justify-content-between align-items-start border-bottom py-2">
+                    <div>
+                        <span class="badge bg-secondary-subtle text-secondary">{{ $history->old_status }}</span>
+                        <i class="bi bi-arrow-right mx-1 text-muted"></i>
+                        <span class="badge bg-primary-subtle text-primary">{{ $history->new_status }}</span>
+                        @if($history->note)
+                            <div class="text-muted small mt-1">Ghi chú: {{ $history->note }}</div>
+                        @endif
+                    </div>
+                    <div class="text-end text-muted small">
+                        <div>{{ $history->user->name ?? 'Hệ thống' }}</div>
+                        <div>{{ \Carbon\Carbon::parse($history->created_at)->format('d/m/Y H:i') }}</div>
+                    </div>
+                </div>
+            @empty
+                <p class="text-muted mb-0 small">Chưa có lịch sử thay đổi trạng thái.</p>
+            @endforelse
+        </div>
     </div>
 
     <div class="col-lg-4">
@@ -61,12 +83,15 @@
                 <div class="mb-3">
                     <label class="form-label fw-medium">Trạng thái đơn</label>
                     <select name="order_status" class="form-select">
-                        <option value="pending" {{ $order->order_status === 'pending' ? 'selected' : '' }}>Chờ xác nhận</option>
-                        <option value="preparing" {{ $order->order_status === 'preparing' ? 'selected' : '' }}>Đang pha chế</option>
-                        <option value="delivering" {{ $order->order_status === 'delivering' ? 'selected' : '' }}>Đang giao</option>
-                        <option value="completed" {{ $order->order_status === 'completed' ? 'selected' : '' }}>Hoàn thành</option>
-                        <option value="cancelled" {{ $order->order_status === 'cancelled' ? 'selected' : '' }}>Đã hủy</option>
+                        <option value="{{ $order->order_status }}" selected>{{ $order->order_status }} (Hiện tại)</option>
+                        @foreach($allowedNextStatuses as $nextStatus)
+                            <option value="{{ $nextStatus }}">{{ $nextStatus }}</option>
+                        @endforeach
                     </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Ghi chú thay đổi</label>
+                    <input type="text" name="note" class="form-control" placeholder="VD: Đã xác nhận với khách...">
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Trạng thái thanh toán</label>
