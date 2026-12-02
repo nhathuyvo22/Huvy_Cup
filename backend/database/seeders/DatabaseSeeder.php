@@ -21,10 +21,11 @@ class DatabaseSeeder extends Seeder
     {
         Model::unguard();
 
-        // 1. Roles
-        $adminRole = Role::firstOrCreate(['name' => 'Admin'], ['description' => 'Quản trị viên hệ thống']);
-        $staffRole = Role::firstOrCreate(['name' => 'Staff'], ['description' => 'Nhân viên pha chế / giao hàng']);
-        $customerRole = Role::firstOrCreate(['name' => 'Customer'], ['description' => 'Khách hàng']);
+        // 1. Roles (4 vai trò chuẩn)
+        $adminRole = Role::firstOrCreate(['name' => 'admin'], ['description' => 'Quản trị viên hệ thống']);
+        $baristaRole = Role::firstOrCreate(['name' => 'barista'], ['description' => 'Nhân viên pha chế']);
+        $deliveryRole = Role::firstOrCreate(['name' => 'delivery_staff'], ['description' => 'Nhân viên giao hàng']);
+        $customerRole = Role::firstOrCreate(['name' => 'customer'], ['description' => 'Khách hàng']);
 
         // 2. Users
         $admin = User::firstOrCreate(
@@ -38,12 +39,23 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        $staff = User::firstOrCreate(
-            ['email' => 'staff@huvycup.com'],
+        $barista = User::firstOrCreate(
+            ['email' => 'barista@huvycup.com'],
             [
-                'role_id' => $staffRole->id,
+                'role_id' => $baristaRole->id,
+                'name' => 'Trần Pha Chế',
+                'phone' => '0903456789',
+                'password' => Hash::make('password'),
+                'status' => 'active',
+            ]
+        );
+
+        $staff = User::firstOrCreate(
+            ['email' => 'delivery@huvycup.com'],
+            [
+                'role_id' => $deliveryRole->id,
                 'name' => 'Nguyễn Văn Giao',
-                'phone' => '0902345678',
+                'phone' => '0904567890',
                 'password' => Hash::make('password'),
                 'status' => 'active',
             ]
