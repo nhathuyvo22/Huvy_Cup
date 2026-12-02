@@ -1,0 +1,228 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\Role;
+use App\Models\Size;
+use App\Models\Topping;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        Model::unguard();
+
+        // 1. Roles
+        $adminRole = Role::firstOrCreate(['name' => 'Admin'], ['description' => 'Quản trị viên hệ thống']);
+        $staffRole = Role::firstOrCreate(['name' => 'Staff'], ['description' => 'Nhân viên pha chế / giao hàng']);
+        $customerRole = Role::firstOrCreate(['name' => 'Customer'], ['description' => 'Khách hàng']);
+
+        // 2. Users
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@huvycup.com'],
+            [
+                'role_id' => $adminRole->id,
+                'name' => 'Huvy Admin',
+                'phone' => '0901234567',
+                'password' => Hash::make('password'),
+                'status' => 'active',
+            ]
+        );
+
+        $staff = User::firstOrCreate(
+            ['email' => 'staff@huvycup.com'],
+            [
+                'role_id' => $staffRole->id,
+                'name' => 'Nguyễn Văn Giao',
+                'phone' => '0902345678',
+                'password' => Hash::make('password'),
+                'status' => 'active',
+            ]
+        );
+
+        $customer1 = User::firstOrCreate(
+            ['email' => 'khach1@gmail.com'],
+            [
+                'role_id' => $customerRole->id,
+                'name' => 'Trần Minh Anh',
+                'phone' => '0911222333',
+                'password' => Hash::make('password'),
+                'status' => 'active',
+            ]
+        );
+
+        $customer2 = User::firstOrCreate(
+            ['email' => 'khach2@gmail.com'],
+            [
+                'role_id' => $customerRole->id,
+                'name' => 'Lê Bảo Ngọc',
+                'phone' => '0922333444',
+                'password' => Hash::make('password'),
+                'status' => 'active',
+            ]
+        );
+
+        // 3. Categories
+        $catTraSua = Category::firstOrCreate(['name' => 'Trà Sữa'], ['description' => 'Trà sữa truyền thống và hiện đại', 'status' => 'active']);
+        $catCaPhe = Category::firstOrCreate(['name' => 'Cà Phê'], ['description' => 'Cà phê pha máy và pha phin', 'status' => 'active']);
+        $catTraTraiCay = Category::firstOrCreate(['name' => 'Trà Trái Cây'], ['description' => 'Trà thanh mát kết hợp trái cây tươi', 'status' => 'active']);
+        $catDaXay = Category::firstOrCreate(['name' => 'Đá Xay'], ['description' => 'Thức uống đá xay mát lạnh', 'status' => 'active']);
+
+        // 4. Sizes
+        Size::firstOrCreate(['name' => 'S'], ['description' => 'Size nhỏ (350ml)']);
+        Size::firstOrCreate(['name' => 'M'], ['description' => 'Size vừa (500ml)']);
+        Size::firstOrCreate(['name' => 'L'], ['description' => 'Size lớn (700ml)']);
+
+        // 5. Toppings
+        Topping::firstOrCreate(['name' => 'Trân châu đen'], ['description' => 'Trân châu đường đen dẻo thơm', 'price' => 8000, 'status' => 'active']);
+        Topping::firstOrCreate(['name' => 'Trân châu trắng'], ['description' => 'Trân châu 3Q giòn sần sật', 'price' => 10000, 'status' => 'active']);
+        Topping::firstOrCreate(['name' => 'Kem Cheese'], ['description' => 'Lớp kem phô mai béo mặn', 'price' => 12000, 'status' => 'active']);
+        Topping::firstOrCreate(['name' => 'Thạch đào'], ['description' => 'Thạch đào giòn thanh mát', 'price' => 8000, 'status' => 'active']);
+        Topping::firstOrCreate(['name' => 'Pudding trứng'], ['description' => 'Pudding trứng mềm mịn', 'price' => 10000, 'status' => 'active']);
+
+        // 6. Products
+        $p1 = Product::firstOrCreate(['name' => 'Trà Sữa Trân Châu Đường Đen'], [
+            'category_id' => $catTraSua->id,
+            'description' => 'Sữa tươi thanh trùng kết hợp trân châu đường đen nấu chậm.',
+            'status' => 'active',
+        ]);
+        $p2 = Product::firstOrCreate(['name' => 'Trà Sữa Ô Long Kem Cheese'], [
+            'category_id' => $catTraSua->id,
+            'description' => 'Trà Ô Long rang thơm lừng phủ lớp kem cheese béo ngậy.',
+            'status' => 'active',
+        ]);
+        $p3 = Product::firstOrCreate(['name' => 'Cà Phê Sữa Đá Sài Gòn'], [
+            'category_id' => $catCaPhe->id,
+            'description' => 'Cà phê Robusta đậm đà hòa quyện sữa đặc.',
+            'status' => 'active',
+        ]);
+        $p4 = Product::firstOrCreate(['name' => 'Bạc Xỉu Đá'], [
+            'category_id' => $catCaPhe->id,
+            'description' => 'Nhiều sữa ít cà phê, ngọt ngào dễ uống.',
+            'status' => 'active',
+        ]);
+        $p5 = Product::firstOrCreate(['name' => 'Trà Đào Cam Sả'], [
+            'category_id' => $catTraTraiCay->id,
+            'description' => 'Trà đen ủ lạnh cùng đào ngâm giòn, cam vàng và sả thơm.',
+            'status' => 'active',
+        ]);
+        $p6 = Product::firstOrCreate(['name' => 'Trà Vải Hoa Hồng'], [
+            'category_id' => $catTraTraiCay->id,
+            'description' => 'Hương hoa hồng dịu nhẹ kết hợp vải thiều ngọt thanh.',
+            'status' => 'active',
+        ]);
+        $p7 = Product::firstOrCreate(['name' => 'Matcha Đá Xay'], [
+            'category_id' => $catDaXay->id,
+            'description' => 'Bột trà xanh Nhật Bản xay nhuyễn cùng sữa và kem tươi.',
+            'status' => 'active',
+        ]);
+        $p8 = Product::firstOrCreate(['name' => 'Chocolate Cookie Đá Xay'], [
+            'category_id' => $catDaXay->id,
+            'description' => 'Sô-cô-la đậm vị xay cùng bánh quy Oreo giòn tan.',
+            'status' => 'active',
+        ]);
+
+        // 7. Sample Orders
+        if (Order::count() === 0) {
+            $ordersData = [
+                [
+                    'user_id' => $customer1->id,
+                    'delivery_staff_id' => $staff->id,
+                    'order_code' => 'HC-20261202-001',
+                    'delivery_method' => 'delivery',
+                    'delivery_address' => '123 Nguyễn Văn Cừ, Quận 5, TP.HCM',
+                    'receiver_name' => $customer1->name,
+                    'receiver_phone' => $customer1->phone,
+                    'subtotal' => 77000,
+                    'delivery_fee' => 15000,
+                    'total_amount' => 92000,
+                    'payment_method' => 'cash',
+                    'payment_status' => 'paid',
+                    'order_status' => 'completed',
+                    'note' => 'Giao giờ hành chính',
+                    'items' => [
+                        ['product' => $p1, 'size_name' => 'M', 'unit_price' => 35000, 'quantity' => 1, 'sugar_level' => 70, 'ice_level' => 50],
+                        ['product' => $p2, 'size_name' => 'M', 'unit_price' => 42000, 'quantity' => 1, 'sugar_level' => 50, 'ice_level' => 70],
+                    ],
+                ],
+                [
+                    'user_id' => $customer2->id,
+                    'delivery_staff_id' => $staff->id,
+                    'order_code' => 'HC-20261202-002',
+                    'delivery_method' => 'delivery',
+                    'delivery_address' => '45 Lê Lợi, Quận 1, TP.HCM',
+                    'receiver_name' => $customer2->name,
+                    'receiver_phone' => $customer2->phone,
+                    'subtotal' => 78000,
+                    'delivery_fee' => 15000,
+                    'total_amount' => 93000,
+                    'payment_method' => 'banking',
+                    'payment_status' => 'paid',
+                    'order_status' => 'preparing',
+                    'note' => 'Ít đá giúp mình',
+                    'items' => [
+                        ['product' => $p5, 'size_name' => 'L', 'unit_price' => 39000, 'quantity' => 2, 'sugar_level' => 100, 'ice_level' => 50],
+                    ],
+                ],
+                [
+                    'user_id' => $customer1->id,
+                    'delivery_staff_id' => null,
+                    'order_code' => 'HC-20261202-003',
+                    'delivery_method' => 'pickup',
+                    'delivery_address' => 'Tại quầy Huvy Cup',
+                    'receiver_name' => $customer1->name,
+                    'receiver_phone' => $customer1->phone,
+                    'subtotal' => 61000,
+                    'delivery_fee' => 0,
+                    'total_amount' => 61000,
+                    'payment_method' => 'momo',
+                    'payment_status' => 'unpaid',
+                    'order_status' => 'pending',
+                    'note' => null,
+                    'items' => [
+                        ['product' => $p3, 'size_name' => 'M', 'unit_price' => 29000, 'quantity' => 1, 'sugar_level' => 100, 'ice_level' => 100],
+                        ['product' => $p4, 'size_name' => 'M', 'unit_price' => 32000, 'quantity' => 1, 'sugar_level' => 70, 'ice_level' => 70],
+                    ],
+                ],
+            ];
+
+            foreach ($ordersData as $data) {
+                $items = $data['items'];
+                unset($data['items']);
+                $order = Order::create($data);
+
+                foreach ($items as $item) {
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $item['product']->id,
+                        'product_name' => $item['product']->name,
+                        'size_name' => $item['size_name'],
+                        'unit_price' => $item['unit_price'],
+                        'quantity' => $item['quantity'],
+                        'sugar_level' => $item['sugar_level'],
+                        'ice_level' => $item['ice_level'],
+                        'subtotal' => $item['unit_price'] * $item['quantity'],
+                    ]);
+                }
+
+                Payment::create([
+                    'order_id' => $order->id,
+                    'payment_method' => $order->payment_method,
+                    'amount' => $order->total_amount,
+                    'transaction_code' => 'TXN-' . strtoupper(substr(md5($order->order_code), 0, 8)),
+                    'payment_status' => $order->payment_status,
+                    'paid_at' => $order->payment_status === 'paid' ? now() : null,
+                ]);
+            }
+        }
+    }
+}

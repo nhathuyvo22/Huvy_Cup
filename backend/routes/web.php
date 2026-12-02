@@ -1,0 +1,28 @@
+<?php
+
+use App\Http\Controllers\Cms\CategoryController;
+use App\Http\Controllers\Cms\DashboardController;
+use App\Http\Controllers\Cms\OrderController;
+use App\Http\Controllers\Cms\ProductController;
+use App\Http\Controllers\Cms\SizeController;
+use App\Http\Controllers\Cms\ToppingController;
+use App\Http\Controllers\Cms\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return redirect()->route('cms.dashboard');
+});
+
+Route::prefix('cms')->name('cms.')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::resource('users', UserController::class)->except(['show']);
+    Route::resource('categories', CategoryController::class)->except(['show']);
+    Route::resource('products', ProductController::class)->except(['show']);
+    Route::resource('sizes', SizeController::class)->except(['show']);
+    Route::resource('toppings', ToppingController::class)->except(['show']);
+
+    Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
+});
