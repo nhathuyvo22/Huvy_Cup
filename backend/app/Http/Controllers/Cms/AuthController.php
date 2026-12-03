@@ -46,7 +46,11 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended($this->redirectUrlByRole($user->role->name));
+        if ($user->role->name === 'admin') {
+            return redirect()->intended(route('cms.dashboard'));
+        }
+
+        return $this->redirectByRole($user->role->name);
     }
 
     private function redirectByRole(string $role)

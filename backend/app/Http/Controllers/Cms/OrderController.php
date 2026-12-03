@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
+    private const BARISTA_ALLOWED_STATUSES = ['confirmed', 'preparing', 'ready_for_pickup', 'ready_for_delivery'];
+
     public function index(Request $request)
     {
         $user = Auth::user()->loadMissing('role');
@@ -22,7 +24,7 @@ class OrderController extends Controller
         if ($role === 'delivery_staff') {
             $query->where('delivery_staff_id', $user->id);
         } elseif ($role === 'barista') {
-            $query->whereIn('order_status', ['confirmed', 'preparing', 'ready_for_pickup', 'ready_for_delivery']);
+            $query->whereIn('order_status', self::BARISTA_ALLOWED_STATUSES);
         }
 
         if ($request->filled('status')) {
@@ -39,6 +41,9 @@ class OrderController extends Controller
         $role = $user->role->name ?? '';
 
         if ($role === 'delivery_staff' && $order->delivery_staff_id !== $user->id) {
+            abort(403, 'Bạn không có quyền xem đơn hàng này!');
+        }
+        if ($role === 'barista' && !in_array($order->order_status, self::BARISTA_ALLOWED_STATUSES, true)) {
             abort(403, 'Bạn không có quyền xem đơn hàng này!');
         }
 
@@ -64,6 +69,9 @@ class OrderController extends Controller
         $role = $user->role->name ?? '';
 
         if ($role === 'delivery_staff' && $order->delivery_staff_id !== $user->id) {
+            abort(403, 'Bạn không có quyền cập nhật đơn hàng này!');
+        }
+        if ($role === 'barista' && !in_array($order->order_status, self::BARISTA_ALLOWED_STATUSES, true)) {
             abort(403, 'Bạn không có quyền cập nhật đơn hàng này!');
         }
 
