@@ -109,6 +109,7 @@
                     <label class="form-label fw-medium">Ghi chú thay đổi</label>
                     <input type="text" name="note" class="form-control" placeholder="VD: Đã xác nhận với khách...">
                 </div>
+                @if((auth()->user()->role->name ?? '') === 'admin')
                 <div class="mb-3">
                     <label class="form-label fw-medium">Trạng thái thanh toán</label>
                     <select name="payment_status" class="form-select">
@@ -117,6 +118,7 @@
                         <option value="refunded" {{ $order->payment_status === 'refunded' ? 'selected' : '' }}>Hoàn tiền</option>
                     </select>
                 </div>
+                @endif
                 <button type="submit" class="btn btn-hc w-100">Cập nhật</button>
             </form>
         </div>

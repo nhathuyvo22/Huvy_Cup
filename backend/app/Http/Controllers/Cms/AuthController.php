@@ -13,7 +13,7 @@ class AuthController extends Controller
     public function showLogin()
     {
         if (Auth::check() && in_array(Auth::user()->role->name ?? '', self::ALLOWED_ROLES, true)) {
-            return redirect()->route('cms.dashboard');
+            return $this->redirectByRole(Auth::user()->role->name);
         }
 
         return view('cms.auth.login');
@@ -46,7 +46,17 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('cms.dashboard'));
+        return redirect()->intended($this->redirectUrlByRole($user->role->name));
+    }
+
+    private function redirectByRole(string $role)
+    {
+        return redirect($this->redirectUrlByRole($role));
+    }
+
+    private function redirectUrlByRole(string $role): string
+    {
+        return $role === 'admin' ? route('cms.dashboard') : route('cms.orders.index');
     }
 
     public function logout(Request $request)

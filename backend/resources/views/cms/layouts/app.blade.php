@@ -167,40 +167,52 @@
 <body>
 <div class="cms-wrapper">
     <!-- Sidebar -->
+    @php $currentRole = auth()->user()->role->name ?? ''; @endphp
     <aside class="cms-sidebar">
-        <a href="{{ route('cms.dashboard') }}" class="cms-brand">
+        <a href="{{ $currentRole === 'admin' ? route('cms.dashboard') : route('cms.orders.index') }}" class="cms-brand">
             <span class="cms-brand-icon"><i class="bi bi-cup-hot-fill"></i></span>
             <span>Huvy Cup</span>
         </a>
 
         <div class="flex-grow-1 overflow-auto">
-            <a href="{{ route('cms.dashboard') }}" class="cms-nav-link {{ request()->routeIs('cms.dashboard') ? 'active' : '' }}">
-                <i class="bi bi-grid-1x2-fill"></i> Dashboard
-            </a>
+            @if($currentRole === 'admin')
+                <a href="{{ route('cms.dashboard') }}" class="cms-nav-link {{ request()->routeIs('cms.dashboard') ? 'active' : '' }}">
+                    <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                </a>
+            @endif
 
             <div class="cms-nav-label">Bán hàng</div>
             <a href="{{ route('cms.orders.index') }}" class="cms-nav-link {{ request()->routeIs('cms.orders.*') ? 'active' : '' }}">
-                <i class="bi bi-receipt-cutoff"></i> Đơn hàng
+                <i class="bi bi-receipt-cutoff"></i>
+                @if($currentRole === 'barista')
+                    Đơn pha chế
+                @elseif($currentRole === 'delivery_staff')
+                    Đơn giao hàng
+                @else
+                    Đơn hàng
+                @endif
             </a>
 
-            <div class="cms-nav-label">Thực đơn (Menu)</div>
-            <a href="{{ route('cms.categories.index') }}" class="cms-nav-link {{ request()->routeIs('cms.categories.*') ? 'active' : '' }}">
-                <i class="bi bi-tags"></i> Danh mục
-            </a>
-            <a href="{{ route('cms.products.index') }}" class="cms-nav-link {{ request()->routeIs('cms.products.*') ? 'active' : '' }}">
-                <i class="bi bi-cup-straw"></i> Đồ uống
-            </a>
-            <a href="{{ route('cms.sizes.index') }}" class="cms-nav-link {{ request()->routeIs('cms.sizes.*') ? 'active' : '' }}">
-                <i class="bi bi-rulers"></i> Size ly
-            </a>
-            <a href="{{ route('cms.toppings.index') }}" class="cms-nav-link {{ request()->routeIs('cms.toppings.*') ? 'active' : '' }}">
-                <i class="bi bi-plus-circle"></i> Topping
-            </a>
+            @if($currentRole === 'admin')
+                <div class="cms-nav-label">Thực đơn (Menu)</div>
+                <a href="{{ route('cms.categories.index') }}" class="cms-nav-link {{ request()->routeIs('cms.categories.*') ? 'active' : '' }}">
+                    <i class="bi bi-tags"></i> Danh mục
+                </a>
+                <a href="{{ route('cms.products.index') }}" class="cms-nav-link {{ request()->routeIs('cms.products.*') ? 'active' : '' }}">
+                    <i class="bi bi-cup-straw"></i> Đồ uống
+                </a>
+                <a href="{{ route('cms.sizes.index') }}" class="cms-nav-link {{ request()->routeIs('cms.sizes.*') ? 'active' : '' }}">
+                    <i class="bi bi-rulers"></i> Size ly
+                </a>
+                <a href="{{ route('cms.toppings.index') }}" class="cms-nav-link {{ request()->routeIs('cms.toppings.*') ? 'active' : '' }}">
+                    <i class="bi bi-plus-circle"></i> Topping
+                </a>
 
-            <div class="cms-nav-label">Hệ thống</div>
-            <a href="{{ route('cms.users.index') }}" class="cms-nav-link {{ request()->routeIs('cms.users.*') ? 'active' : '' }}">
-                <i class="bi bi-people"></i> Người dùng
-            </a>
+                <div class="cms-nav-label">Hệ thống</div>
+                <a href="{{ route('cms.users.index') }}" class="cms-nav-link {{ request()->routeIs('cms.users.*') ? 'active' : '' }}">
+                    <i class="bi bi-people"></i> Người dùng
+                </a>
+            @endif
         </div>
     </aside>
 
