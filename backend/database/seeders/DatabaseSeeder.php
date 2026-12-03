@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductSize;
 use App\Models\Role;
 use App\Models\Size;
 use App\Models\Topping;
@@ -111,9 +112,9 @@ class DatabaseSeeder extends Seeder
             $catDaXay = Category::firstOrCreate(['name' => 'Đá Xay'], ['description' => 'Thức uống đá xay mát lạnh', 'status' => 'active']);
 
             // 4. Sizes
-            Size::firstOrCreate(['name' => 'S'], ['description' => 'Size nhỏ (350ml)']);
-            Size::firstOrCreate(['name' => 'M'], ['description' => 'Size vừa (500ml)']);
-            Size::firstOrCreate(['name' => 'L'], ['description' => 'Size lớn (700ml)']);
+            $sizeS = Size::firstOrCreate(['name' => 'S'], ['description' => 'Size nhỏ (350ml)']);
+            $sizeM = Size::firstOrCreate(['name' => 'M'], ['description' => 'Size vừa (500ml)']);
+            $sizeL = Size::firstOrCreate(['name' => 'L'], ['description' => 'Size lớn (700ml)']);
 
             // 5. Toppings
             Topping::firstOrCreate(['name' => 'Trân châu đen'], ['description' => 'Trân châu đường đen dẻo thơm', 'price' => 8000, 'status' => 'active']);
@@ -163,6 +164,27 @@ class DatabaseSeeder extends Seeder
                 'description' => 'Sô-cô-la đậm vị xay cùng bánh quy Oreo giòn tan.',
                 'status' => 'active',
             ]);
+
+            // 6.1. ProductSizes (giá giả lập phục vụ kiểm thử cho 8 sản phẩm mẫu, không đụng sản phẩm CMS)
+            $samplePrices = [
+                [$p1, [$sizeS->id => 29000, $sizeM->id => 35000, $sizeL->id => 41000]],
+                [$p2, [$sizeS->id => 36000, $sizeM->id => 42000, $sizeL->id => 48000]],
+                [$p3, [$sizeS->id => 25000, $sizeM->id => 29000, $sizeL->id => 35000]],
+                [$p4, [$sizeS->id => 28000, $sizeM->id => 32000, $sizeL->id => 38000]],
+                [$p5, [$sizeM->id => 39000, $sizeL->id => 45000]],
+                [$p6, [$sizeM->id => 40000, $sizeL->id => 46000]],
+                [$p7, [$sizeM->id => 49000, $sizeL->id => 55000]],
+                [$p8, [$sizeM->id => 52000, $sizeL->id => 59000]],
+            ];
+
+            foreach ($samplePrices as [$product, $sizesMap]) {
+                foreach ($sizesMap as $sizeId => $price) {
+                    ProductSize::firstOrCreate(
+                        ['product_id' => $product->id, 'size_id' => $sizeId],
+                        ['price' => $price, 'status' => 'active']
+                    );
+                }
+            }
 
             // 7. Sample Orders (chỉ tạo nếu chưa có đơn hàng nào)
             if (Order::count() === 0) {

@@ -218,13 +218,19 @@
                 <div class="d-flex align-items-center gap-2">
                     <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white"
                          style="width:38px;height:38px;background:var(--hc-orange);">
-                        HA
+                        {{ strtoupper(substr(auth()->user()->name ?? 'HA', 0, 2)) }}
                     </div>
                     <div class="lh-sm">
-                        <div class="fw-semibold" style="font-size:14px;">Huvy Admin</div>
-                        <div class="text-muted" style="font-size:12px;">Quản trị viên</div>
+                        <div class="fw-semibold" style="font-size:14px;">{{ auth()->user()->name ?? 'Huvy Admin' }}</div>
+                        <div class="text-muted" style="font-size:12px;">{{ auth()->user()->role->name ?? 'admin' }}</div>
                     </div>
                 </div>
+                <form action="{{ route('cms.logout') }}" method="POST" class="ms-2">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-3" title="Đăng xuất">
+                        <i class="bi bi-box-arrow-right"></i>
+                    </button>
+                </form>
             </div>
         </header>
 
