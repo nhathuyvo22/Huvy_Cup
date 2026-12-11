@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,12 +18,16 @@ class CmsAuthMiddleware
             return redirect()->route('cms.login')->with('error', 'Vui lòng đăng nhập để truy cập CMS!');
         }
 
-        $user = Auth::user()->loadMissing('role');
+        $user = Auth::user();
 
-        if ($user->status !== 'active' || !in_array($user->role->name ?? '', self::ALLOWED_ROLES, true)) {
+        if (!($user instanceof User)) {
             Auth::logout();
-            return redirect()->route('cms.login')->with('error', 'Bạn không có quyền truy cập trang quản trị!');
+
+            return redirect()->route('cms.login')
+                ->with('error', 'Không thể xác định tài khoản. Vui lòng đăng nhập lại.');
         }
+
+        $user->loadMissing('role');
 
         return $next($request);
     }

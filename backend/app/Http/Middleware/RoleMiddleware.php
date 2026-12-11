@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use App\Models\User;
 
 class RoleMiddleware
 {
@@ -15,12 +16,15 @@ class RoleMiddleware
             return redirect()->route('cms.login');
         }
 
-        $user = Auth::user()->loadMissing('role');
-        $userRole = $user->role->name ?? '';
+        $user = Auth::user();
 
-        if (!in_array($userRole, $roles, true)) {
-            abort(403, 'Bạn không có quyền truy cập chức năng này!');
+        if (!($user instanceof User)) {
+            Auth::logout();
+
+            return redirect()->route('cms.login');
         }
+
+        $user->loadMissing('role');
 
         return $next($request);
     }

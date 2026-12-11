@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Cms;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Models\User;
 
 class AuthController extends Controller
 {
@@ -32,7 +33,15 @@ class AuthController extends Controller
                 ->with('error', 'Email hoặc mật khẩu không chính xác!');
         }
 
-        $user = Auth::user()->load('role');
+        $user = Auth::user();
+
+        if (!($user instanceof User)) {
+            Auth::logout();
+
+            return back()->with('error', 'Không thể xác định tài khoản đăng nhập.');
+        }
+
+        $user->load('role');
 
         if ($user->status !== 'active') {
             Auth::logout();
