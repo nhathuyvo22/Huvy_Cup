@@ -8,7 +8,7 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SizeController;
 use App\Http\Controllers\Admin\ToppingController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Middleware\CmsAuthMiddleware;
+use App\Http\Middleware\AuthMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -20,7 +20,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->name('login.submit');
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::middleware(CmsAuthMiddleware::class)->group(function () {
+    Route::middleware(AuthMiddleware::class)->group(function () {
         // Nhóm chỉ dành cho Admin
         Route::middleware('role:admin')->group(function () {
             Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
