@@ -1,21 +1,21 @@
 <?php
 
-use App\Http\Controllers\Cms\AuthController;
-use App\Http\Controllers\Cms\CategoryController;
-use App\Http\Controllers\Cms\DashboardController;
-use App\Http\Controllers\Cms\OrderController;
-use App\Http\Controllers\Cms\ProductController;
-use App\Http\Controllers\Cms\SizeController;
-use App\Http\Controllers\Cms\ToppingController;
-use App\Http\Controllers\Cms\UserController;
+use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\SizeController;
+use App\Http\Controllers\Admin\ToppingController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\CmsAuthMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect()->route('cms.dashboard');
+    return redirect()->route('admin.dashboard');
 });
 
-Route::prefix('cms')->name('cms.')->group(function () {
+Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('login', [AuthController::class, 'login'])->name('login.submit');
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
