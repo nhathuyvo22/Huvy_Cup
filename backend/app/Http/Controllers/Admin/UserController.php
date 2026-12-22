@@ -3,72 +3,217 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreUserRequest;
+use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Models\Role;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
+    public const ALLOWED_ROLES = [
+        'admin',
+        'barista',
+        'delivery_staff',
+        'customer',
+    ];
+
     public function index()
     {
         $users = User::with('role')->latest()->paginate(10);
+
         return view('admin.users.index', compact('users'));
     }
 
     public function create()
     {
-        $roles = Role::all();
+        $roles = $this->allowedRoles();
+
         return view('admin.users.form', ['user' => new User(), 'roles' => $roles]);
     }
 
-    public function store(Request $request)
+    public function store(StoreUserRequest $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'phone' => 'nullable|string|max:20',
-            'role_id' => 'required|exists:roles,id',
-            'status' => 'required|in:active,inactive',
-            'password' => 'required|string|min:6',
-        ]);
+        $data = $request->validated();
+        unset($data['password_confirmation']);
 
-        $data['password'] = Hash::make($data['password']);
-        User::create($data);
+        try {
+            User::create($data);
+        } catch (UniqueConstraintViolationException $e) {
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Email hoặc số điện thoại này đã được sử dụng.');
+        } catch (QueryException $e) {
+            if ($this->isUniqueViolation($e)) {
+                return back()
+                    ->withInput($request->except(['password', 'password_confirmation']))
+                    ->with('error', 'Email hoặc số điện thoại này đã được sử dụng.');
+            }
+
+            Log::error('Lỗi không dự kiến khi tạo người dùng.', ['message' => $e->getMessage()]);
+
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Không thể tạo người dùng lúc này. Vui lòng thử lại.');
+        }
 
         return redirect()->route('admin.users.index')->with('success', 'Thêm người dùng thành công!');
     }
 
     public function edit(User $user)
     {
-        $roles = Role::all();
+        $roles = $this->allowedRoles();
+
         return view('admin.users.form', compact('user', 'roles'));
     }
 
-    public function update(Request $request, User $user)
+    public function update(UpdateUserRequest $request, User $user)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'phone' => 'nullable|string|max:20',
-            'role_id' => 'required|exists:roles,id',
-            'status' => 'required|in:active,inactive',
-            'password' => 'nullable|string|min:6',
-        ]);
+        $data = $request->validated();
+        unset($data['password_confirmation']);
 
-        if (!empty($data['password'])) {
-            $data['password'] = Hash::make($data['password']);
-        } else {
+        $passwordChanged = !empty($data['password']);
+        if (!$passwordChanged) {
             unset($data['password']);
         }
 
-        $user->update($data);
-        return redirect()->route('admin.users.index')->with('success', 'Cập nhật người dùng thành công!');
+        try {
+            $result = DB::transaction(function () use ($user, $data, $passwordChanged): array {
+                // Consistent lock order: always lock 'admin' role first, then user records.
+                $adminRole = Role::query()->where('name', 'admin')->lockForUpdate()->first();
+
+                $actorId = Auth::id();
+                $actor = User::query()->whereKey($actorId)->lockForUpdate()->first();
+                $actor?->load('role');
+
+                if (!$actor || $actor->status !== 'active' || $actor->role?->name !== 'admin') {
+                    return ['error' => 'Bạn không có quyền thực hiện thao tác này.'];
+                }
+
+                $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+                $lockedUser->load('role');
+
+                $isSelf = (int) $lockedUser->id === (int) $actor->id;
+                $oldRoleId = (int) $lockedUser->role_id;
+                $oldRoleName = $lockedUser->role?->name;
+                $newRoleId = (int) $data['role_id'];
+                $newRole = Role::query()->find($newRoleId);
+
+                if (!$newRole || !in_array($newRole->name, self::ALLOWED_ROLES, true)) {
+                    return ['error' => 'Vai trò được chọn không hợp lệ.'];
+                }
+
+                $roleChanged = $newRoleId !== $oldRoleId;
+                $statusChanged = $data['status'] !== $lockedUser->status;
+                $becameInactive = $lockedUser->status === 'active' && $data['status'] === 'inactive';
+
+                // Self-protection: reject the entire request, no partial updates.
+                if ($isSelf && $roleChanged) {
+                    return ['error' => 'Bạn không thể tự thay đổi vai trò của mình.'];
+                }
+
+                if ($isSelf && $statusChanged && $data['status'] === 'inactive') {
+                    return ['error' => 'Bạn không thể tự khóa tài khoản của mình.'];
+                }
+
+                // Last active admin protection.
+                if (
+                    $oldRoleName === 'admin'
+                    && $lockedUser->status === 'active'
+                    && ($data['status'] !== 'active' || $newRole->name !== 'admin')
+                ) {
+                    if (!$adminRole || $this->activeAdminCount($adminRole->id) <= 1) {
+                        return ['error' => 'Hệ thống phải duy trì ít nhất một tài khoản Admin đang hoạt động.'];
+                    }
+                }
+
+                $lockedUser->fill($data);
+
+                if ($passwordChanged) {
+                    $lockedUser->setRememberToken(Str::random(60));
+                }
+
+                $lockedUser->save();
+
+                $shouldRevokeTokens = $becameInactive || $roleChanged || $passwordChanged;
+                if ($shouldRevokeTokens) {
+                    $lockedUser->tokens()->delete();
+                    $this->revokeDatabaseSessions($lockedUser->id, $isSelf ? session()->getId() : null);
+                }
+
+                return ['success' => 'Cập nhật người dùng thành công!'];
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Email hoặc số điện thoại này đã được sử dụng.');
+        } catch (QueryException $e) {
+            if ($this->isUniqueViolation($e)) {
+                return back()
+                    ->withInput($request->except(['password', 'password_confirmation']))
+                    ->with('error', 'Email hoặc số điện thoại này đã được sử dụng.');
+            }
+
+            Log::error('Lỗi không dự kiến khi cập nhật người dùng.', ['message' => $e->getMessage()]);
+
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', 'Không thể cập nhật người dùng lúc này. Vui lòng thử lại.');
+        }
+
+        if (isset($result['error'])) {
+            return back()
+                ->withInput($request->except(['password', 'password_confirmation']))
+                ->with('error', $result['error']);
+        }
+
+        return redirect()->route('admin.users.index')->with('success', $result['success']);
     }
 
-    public function destroy(User $user)
+    private function allowedRoles()
     {
-        $user->delete();
-        return redirect()->route('admin.users.index')->with('success', 'Đã xóa người dùng!');
+        return Role::query()
+            ->whereIn('name', self::ALLOWED_ROLES)
+            ->orderBy('id')
+            ->get()
+            ->filter(fn (Role $role) => in_array($role->name, self::ALLOWED_ROLES, true))
+            ->values();
+    }
+
+    private function activeAdminCount(int $adminRoleId): int
+    {
+        return User::query()
+            ->where('role_id', $adminRoleId)
+            ->where('status', 'active')
+            ->count();
+    }
+
+    private function revokeDatabaseSessions(int $userId, ?string $exceptSessionId = null): void
+    {
+        if (config('session.driver') !== 'database') {
+            return;
+        }
+
+        $query = DB::table(config('session.table', 'sessions'))
+            ->where('user_id', $userId);
+
+        if ($exceptSessionId !== null) {
+            $query->where('id', '!=', $exceptSessionId);
+        }
+
+        $query->delete();
+    }
+
+    private function isUniqueViolation(QueryException $e): bool
+    {
+        $sqlState = $e->errorInfo[0] ?? null;
+        $driverCode = $e->errorInfo[1] ?? null;
+
+        return $sqlState === '23000' && in_array($driverCode, [1062, 19], true);
     }
 }

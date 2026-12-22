@@ -25,7 +25,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('role:admin')->group(function () {
             Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-            Route::resource('users', UserController::class)->except(['show']);
+            Route::resource('users', UserController::class)->except(['show', 'destroy']);
             Route::resource('categories', CategoryController::class)->except(['show']);
             Route::resource('products', ProductController::class)->except(['show']);
             Route::resource('sizes', SizeController::class)->except(['show']);
