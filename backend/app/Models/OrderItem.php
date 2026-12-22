@@ -21,6 +21,16 @@ class OrderItem extends Model
         'note',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'unit_price' => 'integer',
+            'quantity' => 'integer',
+            'sugar_level' => 'integer',
+            'subtotal' => 'integer',
+        ];
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

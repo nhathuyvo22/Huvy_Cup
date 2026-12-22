@@ -16,6 +16,13 @@ class Topping extends Model
         'status',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'price' => 'integer',
+        ];
+    }
+
     public function productToppings(): HasMany
     {
         return $this->hasMany(ProductTopping::class);

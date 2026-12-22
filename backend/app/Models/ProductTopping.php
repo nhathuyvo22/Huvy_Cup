@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductTopping extends Model
 {
+    protected $fillable = [
+        'product_id',
+        'topping_id',
+    ];
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

@@ -9,6 +9,13 @@ class ProductSize extends Model
 {
     protected $fillable = ['product_id', 'size_id', 'price', 'status'];
 
+    protected function casts(): array
+    {
+        return [
+            'price' => 'integer',
+        ];
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

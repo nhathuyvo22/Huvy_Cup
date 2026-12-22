@@ -26,6 +26,15 @@ class Order extends Model
         'note',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'subtotal' => 'integer',
+            'delivery_fee' => 'integer',
+            'total_amount' => 'integer',
+        ];
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

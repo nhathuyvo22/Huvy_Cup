@@ -8,6 +8,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CartItem extends Model
 {
+    protected $fillable = [
+        'cart_id',
+        'product_id',
+        'size_id',
+        'quantity',
+        'sugar_level',
+        'ice_level',
+        'note',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'integer',
+            'sugar_level' => 'integer',
+        ];
+    }
+
     public function cart(): BelongsTo
     {
         return $this->belongsTo(Cart::class);
