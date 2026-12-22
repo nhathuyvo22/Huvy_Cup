@@ -120,6 +120,15 @@ class UserManagementTest extends TestCase
             $table->text('note')->nullable();
             $table->timestamps();
         });
+
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->foreignId('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity')->index();
+        });
     }
 
     private function makeUser(?Role $role, string $email, ?string $phone = null, string $status = 'active', string $password = 'password123'): User
@@ -456,6 +465,10 @@ class UserManagementTest extends TestCase
             $this->assertNotNull(User::find($customer->id));
         }
 
+        // Properly clear authentication before testing Guest DELETE
+        $this->app['auth']->guard('web')->logout();
+        $this->assertGuest();
+
         $guestRes = $this->delete("/admin/users/{$customer->id}");
         $this->assertTrue(in_array($guestRes->status(), [404, 405], true));
         $this->assertNotNull(User::find($customer->id));
@@ -562,5 +575,221 @@ class UserManagementTest extends TestCase
         // Customer rejected by AuthMiddleware
         $this->actingAs($customer)->get('/admin/users')->assertRedirect(route('admin.login'));
         $this->assertGuest();
+    }
+
+    // --- G. Remember Token, Real Password Change & Database Session Revocation (Final Patch) ---
+
+    public function test_remember_token_revocation_rules(): void
+    {
+        $admin = $this->makeUser($this->adminRole, 'admin@huvycup.test', '0900000001');
+        $user = $this->makeUser($this->customerRole, 'rem@huvycup.test', '0911111111');
+        $initialToken = 'initial-remember-token-123456';
+        $user->forceFill(['remember_token' => $initialToken])->save();
+
+        // 1. Normal info update must NOT change remember_token
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Renamed User',
+            'email' => $user->email,
+            'phone' => '0988777666',
+            'role_id' => $this->customerRole->id,
+            'status' => 'active',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertSame($initialToken, $user->fresh()->remember_token);
+
+        // 2. Failed validation must NOT change remember_token
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Bad',
+            'email' => 'not-an-email',
+            'role_id' => $this->customerRole->id,
+            'status' => 'active',
+        ])->assertSessionHasErrors(['email']);
+        $this->assertSame($initialToken, $user->fresh()->remember_token);
+
+        // 3. Re-entering current password must NOT change remember_token or password hash
+        $oldHash = $user->fresh()->password;
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Renamed User',
+            'email' => $user->email,
+            'phone' => '0988777666',
+            'role_id' => $this->customerRole->id,
+            'status' => 'active',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertSame($initialToken, $user->fresh()->remember_token);
+        $this->assertSame($oldHash, $user->fresh()->password);
+
+        // 4. Locking account MUST rotate remember_token
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Renamed User',
+            'email' => $user->email,
+            'phone' => '0988777666',
+            'role_id' => $this->customerRole->id,
+            'status' => 'inactive',
+        ])->assertRedirect(route('admin.users.index'));
+        $afterLockToken = $user->fresh()->remember_token;
+        $this->assertNotSame($initialToken, $afterLockToken);
+        $this->assertNotEmpty($afterLockToken);
+
+        // 5. Unlocking must NOT restore the old remember_token
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Renamed User',
+            'email' => $user->email,
+            'phone' => '0988777666',
+            'role_id' => $this->customerRole->id,
+            'status' => 'active',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertNotSame($initialToken, $user->fresh()->remember_token);
+        $this->assertSame($afterLockToken, $user->fresh()->remember_token);
+
+        // 6. Changing role MUST rotate remember_token
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Renamed User',
+            'email' => $user->email,
+            'phone' => '0988777666',
+            'role_id' => $this->baristaRole->id,
+            'status' => 'active',
+        ])->assertRedirect(route('admin.users.index'));
+        $afterRoleToken = $user->fresh()->remember_token;
+        $this->assertNotSame($afterLockToken, $afterRoleToken);
+
+        // 7. Changing password to a different value MUST rotate remember_token
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => 'Renamed User',
+            'email' => $user->email,
+            'phone' => '0988777666',
+            'role_id' => $this->baristaRole->id,
+            'status' => 'active',
+            'password' => 'brandnewpass123',
+            'password_confirmation' => 'brandnewpass123',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertNotSame($afterRoleToken, $user->fresh()->remember_token);
+    }
+
+    public function test_reentering_current_password_does_not_revoke_sanctum_token(): void
+    {
+        $admin = $this->makeUser($this->adminRole, 'admin@huvycup.test', '0900000001');
+        $user = $this->makeUser($this->customerRole, 'samepw@huvycup.test', '0911111111');
+        $user->createToken('mobile-keep');
+        $oldHash = $user->password;
+
+        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'role_id' => $this->customerRole->id,
+            'status' => 'active',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertSame(1, $user->tokens()->count());
+        $this->assertSame($oldHash, $user->fresh()->password);
+    }
+
+    public function test_database_session_revocation_rules(): void
+    {
+        config(['session.driver' => 'database', 'session.table' => 'sessions']);
+
+        $admin = $this->makeUser($this->adminRole, 'admin@huvycup.test', '0900000001');
+        $target = $this->makeUser($this->baristaRole, 'barista@huvycup.test', '0922222222');
+        $unrelated = $this->makeUser($this->customerRole, 'other@huvycup.test', '0933333333');
+
+        $insertSession = function (string $id, int $userId): void {
+            \Illuminate\Support\Facades\DB::table('sessions')->insert([
+                'id' => $id,
+                'user_id' => $userId,
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'phpunit',
+                'payload' => base64_encode('test'),
+                'last_activity' => time(),
+            ]);
+        };
+
+        $insertSession('sess-unrelated', $unrelated->id);
+
+        // 1. Normal info update must NOT delete target session
+        $insertSession('sess-target-1', $target->id);
+        $this->actingAs($admin)->put(route('admin.users.update', $target), [
+            'name' => 'Barista Updated',
+            'email' => $target->email,
+            'phone' => $target->phone,
+            'role_id' => $this->baristaRole->id,
+            'status' => 'active',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-target-1')->exists());
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-unrelated')->exists());
+
+        // 2. Failed request must NOT delete target session
+        $this->actingAs($admin)->put(route('admin.users.update', $target), [
+            'name' => 'Barista Updated',
+            'email' => 'invalid-email',
+            'role_id' => $this->baristaRole->id,
+            'status' => 'active',
+        ])->assertSessionHasErrors(['email']);
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-target-1')->exists());
+
+        // 3. Re-entering current password must NOT delete target session
+        $this->actingAs($admin)->put(route('admin.users.update', $target), [
+            'name' => 'Barista Updated',
+            'email' => $target->email,
+            'phone' => $target->phone,
+            'role_id' => $this->baristaRole->id,
+            'status' => 'active',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-target-1')->exists());
+
+        // 4. Locking target MUST delete target session (and leave unrelated intact)
+        $this->actingAs($admin)->put(route('admin.users.update', $target), [
+            'name' => 'Barista Updated',
+            'email' => $target->email,
+            'phone' => $target->phone,
+            'role_id' => $this->baristaRole->id,
+            'status' => 'inactive',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertFalse(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-target-1')->exists());
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-unrelated')->exists());
+
+        // 5. Role change MUST delete target session
+        $insertSession('sess-target-2', $target->id);
+        $this->actingAs($admin)->put(route('admin.users.update', $target), [
+            'name' => 'Barista Updated',
+            'email' => $target->email,
+            'phone' => $target->phone,
+            'role_id' => $this->deliveryRole->id,
+            'status' => 'active',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertFalse(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-target-2')->exists());
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-unrelated')->exists());
+
+        // 6. Real password change MUST delete target session
+        $insertSession('sess-target-3', $target->id);
+        $this->actingAs($admin)->put(route('admin.users.update', $target), [
+            'name' => 'Barista Updated',
+            'email' => $target->email,
+            'phone' => $target->phone,
+            'role_id' => $this->deliveryRole->id,
+            'status' => 'active',
+            'password' => 'differentpass123',
+            'password_confirmation' => 'differentpass123',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertFalse(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-target-3')->exists());
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-unrelated')->exists());
+
+        // 7. Admin changing own password keeps current session and deletes other sessions of admin
+        $insertSession('sess-admin-other', $admin->id);
+        $this->actingAs($admin)->put(route('admin.users.update', $admin), [
+            'name' => $admin->name,
+            'email' => $admin->email,
+            'phone' => $admin->phone,
+            'role_id' => $this->adminRole->id,
+            'status' => 'active',
+            'password' => 'adminnewpass123',
+            'password_confirmation' => 'adminnewpass123',
+        ])->assertRedirect(route('admin.users.index'));
+        $this->assertFalse(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'sess-admin-other')->exists());
+        $this->assertAuthenticatedAs($admin);
     }
 }
