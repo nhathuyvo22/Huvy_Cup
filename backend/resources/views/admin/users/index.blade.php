@@ -1,5 +1,5 @@
 @extends('admin.layouts.app')
-@section('title', 'Quản lý Người dùng - Huvy Cup CMS')
+@section('title', 'Quản lý Người dùng - Mellow CMS')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">

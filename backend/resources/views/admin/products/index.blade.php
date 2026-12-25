@@ -1,11 +1,11 @@
 @extends('admin.layouts.app')
-@section('title', 'Quản lý Đồ uống - Huvy Cup CMS')
+@section('title', 'Quản lý Đồ uống - Mellow CMS')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">Quản lý Đồ uống</h4>
-        <p class="text-muted mb-0" style="font-size:14px;">Danh sách thực đơn thức uống Huvy Cup</p>
+        <p class="text-muted mb-0" style="font-size:14px;">Danh sách thực đơn thức uống Mellow</p>
     </div>
     <a href="{{ route('admin.products.create') }}" class="btn btn-hc px-3 py-2">
         <i class="bi bi-plus-lg me-1"></i> Thêm đồ uống

@@ -1,5 +1,5 @@
 @extends('admin.layouts.app')
-@section('title', ($conflict->exists ? 'Sửa' : 'Thêm') . ' Xung đột Topping - Huvy Cup CMS')
+@section('title', ($conflict->exists ? 'Sửa' : 'Thêm') . ' Xung đột Topping - Mellow CMS')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">

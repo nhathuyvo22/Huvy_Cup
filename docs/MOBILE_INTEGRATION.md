@@ -1,4 +1,4 @@
-# Hướng dẫn tích hợp React Native + Expo với Huvy Cup Backend
+# Hướng dẫn tích hợp React Native + Expo với Mellow Backend
 
 ## 1. Base URL theo môi trường
 

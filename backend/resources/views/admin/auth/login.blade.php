@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập - Huvy Cup CMS</title>
+    <title>Đăng nhập - Mellow CMS</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -55,7 +55,7 @@
 <div class="login-card">
     <div class="text-center mb-4">
         <div class="brand-icon mb-3"><i class="bi bi-cup-hot-fill"></i></div>
-        <h4 class="fw-bold mb-1">Huvy Cup CMS</h4>
+        <h4 class="fw-bold mb-1">Mellow CMS</h4>
         <p class="text-muted small mb-0">Đăng nhập hệ thống quản trị đồ uống</p>
     </div>
 

@@ -1,5 +1,5 @@
 @extends('admin.layouts.app')
-@section('title', ($user->exists ? 'Sửa' : 'Thêm') . ' Người dùng - Huvy Cup CMS')
+@section('title', ($user->exists ? 'Sửa' : 'Thêm') . ' Người dùng - Mellow CMS')
 
 @section('content')
 @php

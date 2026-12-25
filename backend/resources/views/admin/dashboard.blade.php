@@ -1,12 +1,12 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Dashboard - Huvy Cup CMS')
+@section('title', 'Dashboard - Mellow CMS')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">Dashboard</h4>
-        <p class="text-muted mb-0" style="font-size:14px;">Tổng quan hoạt động kinh doanh Huvy Cup</p>
+        <p class="text-muted mb-0" style="font-size:14px;">Tổng quan hoạt động kinh doanh Mellow</p>
     </div>
     <span class="badge bg-white text-dark border px-3 py-2 rounded-3 fw-normal">
         <i class="bi bi-calendar3 me-2 text-muted"></i>Hôm nay: {{ now()->format('d/m/Y') }}

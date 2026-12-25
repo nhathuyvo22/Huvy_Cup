@@ -1,5 +1,5 @@
 @extends('admin.layouts.app')
-@section('title', ($size->exists ? 'Sửa' : 'Thêm') . ' Size - Huvy Cup CMS')
+@section('title', ($size->exists ? 'Sửa' : 'Thêm') . ' Size - Mellow CMS')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">

@@ -1,5 +1,5 @@
 @extends('admin.layouts.app')
-@section('title', ($product->exists ? 'Sửa' : 'Thêm') . ' Đồ uống - Huvy Cup CMS')
+@section('title', ($product->exists ? 'Sửa' : 'Thêm') . ' Đồ uống - Mellow CMS')
 
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">

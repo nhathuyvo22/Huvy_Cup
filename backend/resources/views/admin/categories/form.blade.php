@@ -1,5 +1,5 @@
 @extends('admin.layouts.app')
-@section('title', ($category->exists ? 'Sửa' : 'Thêm') . ' Danh mục - Huvy Cup CMS')
+@section('title', ($category->exists ? 'Sửa' : 'Thêm') . ' Danh mục - Mellow CMS')
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">

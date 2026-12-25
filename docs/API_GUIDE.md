@@ -1,4 +1,4 @@
-# Huvy Cup Backend API Guide (MVP — 23 Customer APIs)
+# Mellow Backend API Guide (MVP — 23 Customer APIs)
 
 - **Base URL (local):** `http://127.0.0.1:8000`
 - **Headers mặc định:** `Accept: application/json`, `Content-Type: application/json`
@@ -285,7 +285,7 @@
       "bank_transfer_info": {
         "bank_name": "Vietcombank",
         "account_number": "0000000000",
-        "account_name": "CONG TY HUVY CUP",
+        "account_name": "CONG TY MELLOW",
         "amount": 101000,
         "transfer_content": "HC-20261225-AB12CD"
       },
