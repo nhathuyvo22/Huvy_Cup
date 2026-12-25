@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Resources;
+namespace App\\Http\\Resources;
 
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
+use Illuminate\\Http\\Request;
+use Illuminate\\Http\\Resources\\Json\\JsonResource;
+use Illuminate\\Support\\Collection;
 
 class ProductDetailResource extends JsonResource
 {
@@ -26,7 +26,8 @@ class ProductDetailResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
-            'image' => $this->image ? asset('storage/' . $this->image) : null,
+            // Product đang lưu ảnh tại public/uploads/products.
+            'image' => $this->image ? asset($this->image) : null,
             'category' => $this->whenLoaded('category', function () {
                 return [
                     'id' => $this->category->id,
