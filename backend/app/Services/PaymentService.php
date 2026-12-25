@@ -76,7 +76,11 @@ class PaymentService
      */
     public function getBankTransferInfo(Order $order): ?array
     {
-        if ($order->payment_method !== 'banking') {
+        if (
+            $order->payment_method !== 'banking'
+            || $order->payment_status !== 'unpaid'
+            || $order->order_status === 'cancelled'
+        ) {
             return null;
         }
 

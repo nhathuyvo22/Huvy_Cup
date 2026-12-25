@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductSize;
 use App\Models\User;
 use App\Support\ImageUrl;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -107,8 +108,8 @@ class CartService
         );
 
         DB::transaction(function () use ($user, $product, $productSize, $quantity, $sugarLevel, $iceLevel, $note, $normalizedToppings, $signature, $maxQty) {
-            $cart = Cart::query()->firstOrCreate(['user_id' => $user->id]);
-            $cart->load('cartItems.cartItemToppings');
+            $cart = $this->lockOrCreateCart($user);
+            $cart->load(['cartItems' => fn ($q) => $q->lockForUpdate(), 'cartItems.cartItemToppings']);
 
             $existing = $this->findMatchingItem($cart, $signature);
 
@@ -187,8 +188,23 @@ class CartService
             $normalizedToppings
         );
 
-        DB::transaction(function () use ($cart, $target, $product, $productSize, $quantity, $sugarLevel, $iceLevel, $note, $normalizedToppings, $signature, $maxQty) {
-            $cart->load('cartItems.cartItemToppings');
+        $updated = DB::transaction(function () use ($user, $itemId, $product, $productSize, $quantity, $sugarLevel, $iceLevel, $note, $normalizedToppings, $signature, $maxQty): bool {
+            $cart = Cart::query()->where('user_id', $user->id)->lockForUpdate()->first();
+            if (! $cart) {
+                return false;
+            }
+
+            $target = CartItem::query()
+                ->where('cart_id', $cart->id)
+                ->whereKey($itemId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $target) {
+                return false;
+            }
+
+            $cart->load(['cartItems' => fn ($q) => $q->lockForUpdate(), 'cartItems.cartItemToppings']);
             $duplicate = $this->findMatchingItem($cart, $signature, $target->id);
 
             if ($duplicate) {
@@ -201,7 +217,8 @@ class CartService
 
                 $duplicate->update(['quantity' => $newQty]);
                 $target->delete();
-                return;
+
+                return true;
             }
 
             $target->update([
@@ -220,7 +237,13 @@ class CartService
                     'quantity' => $topping['quantity'],
                 ]);
             }
+
+            return true;
         });
+
+        if (! $updated) {
+            return null;
+        }
 
         return [
             'cart' => $this->getCartPayload($user),
@@ -230,27 +253,45 @@ class CartService
 
     public function removeItem(User $user, int $itemId): bool
     {
-        $cart = Cart::query()->where('user_id', $user->id)->first();
-        if (! $cart) {
-            return false;
-        }
+        return DB::transaction(function () use ($user, $itemId): bool {
+            $cart = Cart::query()->where('user_id', $user->id)->lockForUpdate()->first();
+            if (! $cart) {
+                return false;
+            }
 
-        $deleted = CartItem::query()
-            ->where('cart_id', $cart->id)
-            ->whereKey($itemId)
-            ->delete();
-
-        return $deleted > 0;
+            return CartItem::query()
+                ->where('cart_id', $cart->id)
+                ->whereKey($itemId)
+                ->delete() > 0;
+        });
     }
 
     public function clearCart(User $user): void
     {
-        $cart = Cart::query()->where('user_id', $user->id)->first();
-        if (! $cart) {
-            return;
+        DB::transaction(function () use ($user): void {
+            $cart = Cart::query()->where('user_id', $user->id)->lockForUpdate()->first();
+            if (! $cart) {
+                return;
+            }
+
+            $cart->cartItems()->delete();
+        });
+    }
+
+    private function lockOrCreateCart(User $user): Cart
+    {
+        $cart = Cart::query()->where('user_id', $user->id)->lockForUpdate()->first();
+        if ($cart) {
+            return $cart;
         }
 
-        $cart->cartItems()->delete();
+        try {
+            Cart::create(['user_id' => $user->id]);
+        } catch (UniqueConstraintViolationException) {
+            // Concurrent request created the cart first; lock and reuse it below.
+        }
+
+        return Cart::query()->where('user_id', $user->id)->lockForUpdate()->firstOrFail();
     }
 
     /**

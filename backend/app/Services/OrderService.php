@@ -64,7 +64,7 @@ class OrderService
                     return $this->handleExistingIdempotencyKey($existingInside, $requestHash);
                 }
 
-                // Lock cart row for this customer
+                // Lock cart row and its items for this customer
                 $cart = Cart::query()
                     ->where('user_id', $user->id)
                     ->lockForUpdate()
@@ -76,6 +76,8 @@ class OrderService
                         'body' => ['message' => 'Giỏ hàng đang trống.'],
                     ];
                 }
+
+                $cart->cartItems()->lockForUpdate()->get();
 
                 // Recompute full preview against live DB
                 $preview = $this->checkoutService->preview($user, $data);

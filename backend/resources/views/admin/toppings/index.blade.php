@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">Quản lý Topping</h4>
-        <p class="text-muted mb-0" style="font-size:14px;">Các loại topping thêm cho đềEuống</p>
+        <p class="text-muted mb-0" style="font-size:14px;">Các loại topping thêm cho đồ uống</p>
     </div>
     <a href="{{ route('admin.toppings.create') }}" class="btn btn-hc px-3 py-2">
         <i class="bi bi-plus-lg me-1"></i> Thêm Topping

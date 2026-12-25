@@ -45,6 +45,15 @@ class FullOrderingFlowTest extends TestCase
         $this->assertSame('sqlite', config('database.default'));
         $this->assertSame(':memory:', config('database.connections.sqlite.database'));
 
+        // Configure test bank info (no real secrets)
+        config([
+            'huvy_cup.bank_info' => [
+                'bank_name' => 'TestBank',
+                'account_number' => '0000000000',
+                'account_name' => 'TEST ACCOUNT',
+            ],
+        ]);
+
         $this->setUpSchema();
 
         $this->adminRole = Role::create(['name' => 'admin', 'description' => 'Admin']);

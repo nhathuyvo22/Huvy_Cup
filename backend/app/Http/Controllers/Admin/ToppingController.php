@@ -54,7 +54,16 @@ class ToppingController extends Controller
 
     public function destroy(Topping $topping)
     {
-        $topping->delete();
+        try {
+            $topping->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (($e->errorInfo[0] ?? null) === '23000') {
+                return back()->with('error', 'Không thể xóa topping đang được tham chiếu (sản phẩm, xung đột, giỏ hàng hoặc đơn hàng). Vui lòng chuyển sang Ngừng bán!');
+            }
+
+            throw $e;
+        }
+
         return redirect()->route('admin.toppings.index')->with('success', 'Đã xóa topping!');
     }
 }

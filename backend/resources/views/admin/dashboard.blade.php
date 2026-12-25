@@ -21,10 +21,10 @@
                 <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:40px;height:40px;background:#FFF7ED;color:#F97316;">
                     <i class="bi bi-currency-dollar fs-5"></i>
                 </div>
-                <span class="text-muted fw-medium" style="font-size:14px;">Tổng doanh thu</span>
+                <span class="text-muted fw-medium" style="font-size:14px;">Doanh thu thực nhận</span>
             </div>
-            <h4 class="fw-bold mb-1">{{ number_format($totalRevenue, 0, ',', '.') }}āE/h4>
-            <small class="text-success"><i class="bi bi-arrow-up-right"></i> Hoạt động ổn định</small>
+            <h4 class="fw-bold mb-1">{{ number_format($totalRevenue, 0, ',', '.') }}đ</h4>
+            <small class="text-muted">Giá trị chưa hủy: {{ number_format($activeOrdersValue, 0, ',', '.') }}đ</small>
         </div>
     </div>
     <div class="col-md-3">
@@ -36,7 +36,7 @@
                 <span class="text-muted fw-medium" style="font-size:14px;">Tổng đơn hàng</span>
             </div>
             <h4 class="fw-bold mb-1">{{ $totalOrders }}</h4>
-            <small class="text-success"><i class="bi bi-arrow-up-right"></i> Đơn từ hềEthống</small>
+            <small class="text-success"><i class="bi bi-check-circle"></i> {{ $completedOrders }} đơn hoàn tất</small>
         </div>
     </div>
     <div class="col-md-3">
@@ -47,8 +47,8 @@
                 </div>
                 <span class="text-muted fw-medium" style="font-size:14px;">Trung bình / đơn</span>
             </div>
-            <h4 class="fw-bold mb-1">{{ number_format($averageOrder, 0, ',', '.') }}āE/h4>
-            <small class="text-muted">{{ $totalProducts }} món trong menu</small>
+            <h4 class="fw-bold mb-1">{{ number_format($averageOrder, 0, ',', '.') }}đ</h4>
+            <small class="text-muted">{{ $paidOrdersCount }} đơn đã thanh toán</small>
         </div>
     </div>
     <div class="col-md-3">
@@ -57,10 +57,10 @@
                 <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:40px;height:40px;background:#FAF5FF;color:#A855F7;">
                     <i class="bi bi-people fs-5"></i>
                 </div>
-                <span class="text-muted fw-medium" style="font-size:14px;">Người dùng</span>
+                <span class="text-muted fw-medium" style="font-size:14px;">Khách hàng</span>
             </div>
             <h4 class="fw-bold mb-1">{{ $totalCustomers }}</h4>
-            <small class="text-muted">Tài khoản hềEthống</small>
+            <small class="text-muted">{{ $totalProducts }} món trong menu</small>
         </div>
     </div>
 </div>
@@ -69,7 +69,7 @@
 <div class="row g-3 mb-4">
     <div class="col-lg-8">
         <div class="hc-card p-4 h-100">
-            <h6 class="fw-bold mb-3">Biểu đềEdoanh thu (Sales Overview)</h6>
+            <h6 class="fw-bold mb-3">Biểu đồ doanh thu (Sales Overview)</h6>
             <canvas id="salesChart" height="110"></canvas>
         </div>
     </div>
@@ -92,8 +92,8 @@
             <thead>
                 <tr>
                     <th>#</th>
-                    <th>Tên đềEuống</th>
-                    <th>SềElượng đã bán</th>
+                    <th>Tên đồ uống</th>
+                    <th>Số lượng đã bán</th>
                     <th>Tổng doanh thu</th>
                 </tr>
             </thead>
@@ -103,7 +103,7 @@
                     <td>{{ $idx + 1 }}</td>
                     <td class="fw-semibold">{{ $item->product_name }}</td>
                     <td>{{ $item->sold_qty }} ly</td>
-                    <td class="fw-semibold text-success">{{ number_format($item->total_income, 0, ',', '.') }}āE/td>
+                    <td class="fw-semibold text-success">{{ number_format($item->total_income, 0, ',', '.') }}đ</td>
                 </tr>
                 @empty
                 <tr>
@@ -125,7 +125,7 @@
         data: {
             labels: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
             datasets: [{
-                label: 'Doanh thu (VNāE',
+                label: 'Doanh thu (VNĐ)',
                 data: [1200000, 1850000, 1450000, 2100000, 2600000, 3200000, {{ $totalRevenue }}],
                 borderColor: '#F97316',
                 backgroundColor: 'rgba(249, 115, 22, 0.12)',

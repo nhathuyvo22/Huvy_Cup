@@ -152,6 +152,11 @@ class OrderController extends Controller
                 return ['error' => 'Vui lòng xác nhận đã thu tiền mặt trước khi hoàn tất đơn hàng!'];
             }
 
+            // Refunded banking orders cannot be completed as valid paid orders
+            if ($newStatus === 'completed' && $lockedOrder->payment_method === 'banking' && $effectivePaymentStatus !== 'paid') {
+                return ['error' => 'Đơn hàng chuyển khoản phải ở trạng thái đã thanh toán mới được hoàn tất!'];
+            }
+
             if ($effectivePaymentStatus !== $lockedOrder->payment_status) {
                 try {
                     $this->paymentService->syncPaymentStatus(

@@ -31,6 +31,19 @@ class CheckoutService
 
         $deliveryMethod = (string) $data['delivery_method'];
         $paymentMethod = (string) $data['payment_method'];
+
+        if ($paymentMethod === 'banking') {
+            $bankInfo = config('huvy_cup.bank_info', []);
+            if (
+                empty(trim((string) ($bankInfo['bank_name'] ?? '')))
+                || empty(trim((string) ($bankInfo['account_number'] ?? '')))
+                || empty(trim((string) ($bankInfo['account_name'] ?? '')))
+            ) {
+                throw ValidationException::withMessages([
+                    'payment_method' => ['Phương thức chuyển khoản ngân hàng hiện chưa được cấu hình. Vui lòng chọn thanh toán tiền mặt.'],
+                ]);
+            }
+        }
         $note = isset($data['note']) && is_string($data['note']) && trim($data['note']) !== ''
             ? trim($data['note'])
             : null;
@@ -47,7 +60,8 @@ class CheckoutService
             $totals['total_amount'],
             $deliveryMethod,
             $paymentMethod,
-            $receiver
+            $receiver,
+            $note
         );
 
         $ttlMinutes = (int) config('huvy_cup.checkout_token_ttl_minutes', 15);
@@ -117,10 +131,23 @@ class CheckoutService
         if ($deliveryMethod === 'pickup') {
             $name = isset($data['receiver_name']) && is_string($data['receiver_name']) && trim($data['receiver_name']) !== ''
                 ? trim($data['receiver_name'])
-                : $user->name;
-            $phone = isset($data['receiver_phone']) && is_string($data['receiver_phone']) && trim($data['receiver_phone']) !== ''
-                ? trim($data['receiver_phone'])
+                : trim((string) $user->name);
+            $rawPhone = isset($data['receiver_phone']) && is_string($data['receiver_phone']) && trim($data['receiver_phone']) !== ''
+                ? $data['receiver_phone']
                 : $user->phone;
+            $phone = $this->normalizePhone($rawPhone);
+
+            if ($name === '') {
+                throw ValidationException::withMessages([
+                    'receiver_name' => ['Vui lòng nhập tên người nhận khi nhận tại cửa hàng.'],
+                ]);
+            }
+
+            if ($phone === null || ! preg_match('/^0[0-9]{9}$/', $phone)) {
+                throw ValidationException::withMessages([
+                    'receiver_phone' => ['Vui lòng cung cấp số điện thoại người nhận hợp lệ (0xxxxxxxxx hoặc +84xxxxxxxxx).'],
+                ]);
+            }
 
             return [
                 'address_id' => null,
@@ -168,7 +195,8 @@ class CheckoutService
         int $totalAmount,
         string $deliveryMethod,
         string $paymentMethod,
-        array $receiver
+        array $receiver,
+        ?string $note = null
     ): string {
         $normalizedItems = array_map(function (array $item) {
             $toppings = array_map(fn (array $t) => [
@@ -200,6 +228,7 @@ class CheckoutService
             'tot' => $totalAmount,
             'dm' => $deliveryMethod,
             'pm' => $paymentMethod,
+            'note' => $note ?? '',
             'rec' => [
                 'aid' => $receiver['address_id'],
                 'addr' => $receiver['delivery_address'],
@@ -209,6 +238,24 @@ class CheckoutService
         ], JSON_UNESCAPED_UNICODE);
 
         return hash('sha256', (string) $payload);
+    }
+
+    private function normalizePhone(mixed $phone): ?string
+    {
+        if (! is_string($phone)) {
+            return null;
+        }
+
+        $cleaned = preg_replace('/[\s\-\.]+/', '', trim($phone));
+        if ($cleaned === null || $cleaned === '') {
+            return null;
+        }
+
+        if (str_starts_with($cleaned, '+84')) {
+            $cleaned = '0' . substr($cleaned, 3);
+        }
+
+        return $cleaned;
     }
 
     private function issueToken(int $userId, string $fingerprint, int $expiresAt): string

@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h4 class="fw-bold mb-1">Quản lý Size ly</h4>
-        <p class="text-muted mb-0" style="font-size:14px;">Các kích cỡ ly đềEuống (S, M, L...)</p>
+        <p class="text-muted mb-0" style="font-size:14px;">Các kích cỡ ly đồ uống (S, M, L...)</p>
     </div>
     <a href="{{ route('admin.sizes.create') }}" class="btn btn-hc px-3 py-2">
         <i class="bi bi-plus-lg me-1"></i> Thêm Size

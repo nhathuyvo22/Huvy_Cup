@@ -1,10 +1,10 @@
 @extends('admin.layouts.app')
-@section('title', ($product->exists ? 'Sửa' : 'Thêm') . ' ĐềEuống - Huvy Cup CMS')
+@section('title', ($product->exists ? 'Sửa' : 'Thêm') . ' Đồ uống - Huvy Cup CMS')
 
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h4 class="fw-bold mb-0">
-            {{ $product->exists ? 'Cập nhật ĐềEuống' : 'Thêm ĐềEuống mới' }}
+            {{ $product->exists ? 'Cập nhật Đồ uống' : 'Thêm Đồ uống mới' }}
         </h4>
         <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary rounded-3">
             Quay lại
@@ -20,10 +20,10 @@
                 @method('PUT')
             @endif
 
-            {{-- Tên đềEuống --}}
+            {{-- Tên đồ uống --}}
             <div class="mb-3">
                 <label class="form-label fw-medium">
-                    Tên đềEuống <span class="text-danger">*</span>
+                    Tên đồ uống <span class="text-danger">*</span>
                 </label>
                 <input type="text" name="name" class="form-control" value="{{ old('name', $product->name) }}"
                     required>
@@ -77,7 +77,7 @@
             <div class="mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <label class="form-label fw-medium mb-0">
-                        Giá theo Size (VNāE <span class="text-danger">*</span>
+                        Giá theo Size (VNĐ) <span class="text-danger">*</span>
                     </label>
 
                     <button type="button" id="add-size" class="btn btn-outline-primary btn-sm rounded-3">
@@ -128,7 +128,7 @@
 
                             <div class="col-md-5">
                                 <input type="number" name="sizes[{{ $index }}][price]" class="form-control"
-                                    min="1" step="1000" placeholder="Nhập giá (VNāE"
+                                    min="1" step="1000" placeholder="Nhập giá (VNĐ)"
                                     value="{{ $selectedSize['price'] ?? '' }}" required>
                             </div>
 
@@ -144,8 +144,46 @@
                 </div>
 
                 <small class="text-muted d-block mt-2">
-                    Mỗi Size chềEđược chọn một lần. Giá bán phải lớn hơn 0.
+                    Mỗi Size chỉ được chọn một lần. Giá bán phải lớn hơn 0.
                 </small>
+            </div>
+
+            {{-- Topping tương thích --}}
+            <div class="mb-4">
+                <label class="form-label fw-medium">Topping tương thích</label>
+                @php
+                    $checkedToppings = old('toppings', $selectedToppingIds ?? []);
+                @endphp
+                <div class="row g-2">
+                    @forelse($toppings as $topping)
+                        <div class="col-md-4 col-sm-6">
+                            <label class="border rounded-3 p-2 d-flex align-items-center gap-2 w-100" style="cursor:pointer;">
+                                <input type="checkbox"
+                                       class="form-check-input mt-0"
+                                       name="toppings[]"
+                                       value="{{ $topping->id }}"
+                                       {{ in_array($topping->id, $checkedToppings) ? 'checked' : '' }}>
+                                <span class="small">
+                                    <strong>{{ $topping->name }}</strong>
+                                    <span class="d-block text-muted">
+                                        {{ number_format($topping->price, 0, ',', '.') }}đ
+                                        @if($topping->status !== 'active')
+                                            <span class="badge bg-secondary-subtle text-secondary ms-1">Ngừng bán</span>
+                                        @endif
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+                    @empty
+                        <div class="col-12 text-muted small">Chưa có topping nào trong hệ thống.</div>
+                    @endforelse
+                </div>
+                @error('toppings')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
+                @error('toppings.*')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
             </div>
 
             {{-- Mô tả --}}
@@ -155,7 +193,7 @@
             </div>
 
             <button type="submit" class="btn btn-hc px-4 py-2">
-                <i class="bi bi-save me-1"></i> Lưu đềEuống
+                <i class="bi bi-save me-1"></i> Lưu đồ uống
             </button>
         </form>
     </div>
@@ -186,7 +224,7 @@
                 return html;
             }
 
-            // Kiểm tra Size đã được chọn ềEdòng khác chưa
+            // Kiểm tra Size đã được chọn ở dòng khác chưa
             function checkDuplicateSizes() {
                 const selects = container.querySelectorAll('.size-select');
                 const selectedValues = [];
@@ -219,7 +257,7 @@
                 });
             }
 
-            // Đánh lại chềEsềEname đềELaravel nhận đúng mảng
+            // Đánh lại chỉ số name để Laravel nhận đúng mảng
             function reindexRows() {
                 const rows = container.querySelectorAll('.size-row');
 
@@ -250,7 +288,7 @@
                        class="form-control"
                        min="1"
                        step="1000"
-                       placeholder="Nhập giá (VNāE"
+                       placeholder="Nhập giá (VNĐ)"
                        required>
             </div>
 
@@ -292,7 +330,7 @@
                 }
             });
 
-            // Ngăn gửi form nếu Size bềEtrùng
+            // Ngăn gửi form nếu Size bị trùng
             container.closest('form').addEventListener('submit', function(event) {
                 if (!checkDuplicateSizes()) {
                     event.preventDefault();

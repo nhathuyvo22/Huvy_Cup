@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SizeController;
 use App\Http\Controllers\Admin\ToppingController;
+use App\Http\Controllers\Admin\ToppingConflictController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\AuthMiddleware;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('products', ProductController::class)->except(['show']);
             Route::resource('sizes', SizeController::class)->except(['show']);
             Route::resource('toppings', ToppingController::class)->except(['show']);
+            Route::resource('topping-conflicts', ToppingConflictController::class)->except(['show', 'destroy']);
+            Route::patch('topping-conflicts/{toppingConflict}/toggle', [ToppingConflictController::class, 'toggle'])->name('topping-conflicts.toggle');
         });
 
         // Nhóm Đơn hàng: Admin, Barista, Delivery Staff (phân quyền chi tiết trong OrderController)

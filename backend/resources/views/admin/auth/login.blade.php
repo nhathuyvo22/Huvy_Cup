@@ -56,7 +56,7 @@
     <div class="text-center mb-4">
         <div class="brand-icon mb-3"><i class="bi bi-cup-hot-fill"></i></div>
         <h4 class="fw-bold mb-1">Huvy Cup CMS</h4>
-        <p class="text-muted small mb-0">Đăng nhập hềEthống quản trềEđềEuống</p>
+        <p class="text-muted small mb-0">Đăng nhập hệ thống quản trị đồ uống</p>
     </div>
 
     @if(session('error'))
@@ -78,7 +78,7 @@
         </div>
         <div class="form-check mb-4">
             <input class="form-check-input" type="checkbox" name="remember" id="remember">
-            <label class="form-check-label small text-muted" for="remember">Ghi nhềEđăng nhập</label>
+            <label class="form-check-label small text-muted" for="remember">Ghi nhớ đăng nhập</label>
         </div>
         <button type="submit" class="btn btn-hc w-100">Đăng nhập</button>
     </form>

@@ -199,7 +199,7 @@
                     <i class="bi bi-tags"></i> Danh mục
                 </a>
                 <a href="{{ route('admin.products.index') }}" class="cms-nav-link {{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
-                    <i class="bi bi-cup-straw"></i> ĐềEuống
+                    <i class="bi bi-cup-straw"></i> Đồ uống
                 </a>
                 <a href="{{ route('admin.sizes.index') }}" class="cms-nav-link {{ request()->routeIs('admin.sizes.*') ? 'active' : '' }}">
                     <i class="bi bi-rulers"></i> Size ly
@@ -207,8 +207,11 @@
                 <a href="{{ route('admin.toppings.index') }}" class="cms-nav-link {{ request()->routeIs('admin.toppings.*') ? 'active' : '' }}">
                     <i class="bi bi-plus-circle"></i> Topping
                 </a>
+                <a href="{{ route('admin.topping-conflicts.index') }}" class="cms-nav-link {{ request()->routeIs('admin.topping-conflicts.*') ? 'active' : '' }}">
+                    <i class="bi bi-exclamation-triangle"></i> Xung đột Topping
+                </a>
 
-                <div class="cms-nav-label">HềEthống</div>
+                <div class="cms-nav-label">Hệ thống</div>
                 <a href="{{ route('admin.users.index') }}" class="cms-nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                     <i class="bi bi-people"></i> Người dùng
                 </a>

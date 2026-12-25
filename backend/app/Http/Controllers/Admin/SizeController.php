@@ -50,7 +50,16 @@ class SizeController extends Controller
 
     public function destroy(Size $size)
     {
-        $size->delete();
+        try {
+            $size->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (($e->errorInfo[0] ?? null) === '23000') {
+                return back()->with('error', 'Không thể xóa size đang được sử dụng bởi sản phẩm hoặc giỏ hàng!');
+            }
+
+            throw $e;
+        }
+
         return redirect()->route('admin.sizes.index')->with('success', 'Đã xóa size!');
     }
 }
