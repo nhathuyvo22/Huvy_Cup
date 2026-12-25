@@ -3,23 +3,23 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Size extends Model
 {
-    protected $fillable = [
-        'name',
-        'description'
-    ];
+    protected $fillable = ['name', 'description'];
 
-    // Giữ quan hệ cũ
     public function productSizes(): HasMany
     {
         return $this->hasMany(ProductSize::class);
     }
 
-    // Quan hệ nhiều-nhiều Size - Product
+    public function cartItems(): HasMany
+    {
+        return $this->hasMany(CartItem::class);
+    }
+
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'product_sizes')
