@@ -1,155 +1,231 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\\Http\\Controllers\\Admin;
 
-use App\Http\Controllers\Controller;
-use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductSize;
-use App\Models\Size;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\CartItem;
+use App\\Models\\Category;
+use App\\Models\\OrderItem;
+use App\\Models\\Product;
+use App\\Models\\ProductSize;
+use App\\Models\\ProductTopping;
+use App\\Models\\Size;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\File;
+use Illuminate\\Support\\Str;
+use Illuminate\\Validation\\Rule;
+use Throwable;
 
 class ProductController extends Controller
 {
     public function index()
     {
-        $products = Product::with([
-            'category',
-            'productSizes' => fn($q) => $q->where('status', 'active')->with('size'),
-        ])->latest()->paginate(10);
+        $products = Product::query()
+            ->with([
+                'category',
+                'productSizes' => fn ($query) => $query->where('status', 'active')->with('size'),
+            ])
+            ->latest()
+            ->paginate(10);
 
         return view('admin.products.index', compact('products'));
     }
 
     public function create()
     {
-        $categories = Category::where('status', 'active')->get();
-        $sizes = Size::all();
         return view('admin.products.form', [
             'product' => new Product(),
-            'categories' => $categories,
-            'sizes' => $sizes,
+            'categories' => Category::where('status', 'active')->orderBy('name')->get(),
+            'sizes' => Size::orderBy('name')->get(),
             'sizePrices' => [],
         ]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'category_id' => 'required|exists:categories,id',
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|max:2048',
-
-            // Bắt buộc sản phẩm phải có ít nhất một Size
-            'sizes' => 'required|array|min:1',
-
-            // Mỗi dòng phải chọn Size hợp lềEvà không được trùng
-            'sizes.*.size_id' => 'required|integer|distinct|exists:sizes,id',
-
-            // Giá của từng Size phải lớn hơn 0
-            'sizes.*.price' => 'required|numeric|gt:0',
-        ]);
-        // Tách danh sách Size ra khỏi dữ liệu sản phẩm
+        $data = $this->validatedProductData($request);
         $sizes = $data['sizes'];
-
-        // Loại bềEsizes đềEtránh truyền vào Product::create() hoặc update()
         unset($data['sizes']);
+
         if ($request->hasFile('image')) {
-            $file = $request->file('image');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/products'), $filename);
-            $data['image'] = 'uploads/products/' . $filename;
+            $data['image'] = $this->storeProductImage($request);
         }
 
-        DB::transaction(function () use ($data, $sizes) {
-            $product = Product::create($data);
+        try {
+            DB::transaction(function () use (&$product, $data, $sizes) {
+                $product = Product::create($data);
+                $this->syncProductSizes($product, $sizes);
+            });
+        } catch (Throwable $exception) {
+            $this->deleteProductImage($data['image'] ?? null);
+            throw $exception;
+        }
 
-            // Đồng bềEdanh sách Size và giá
-            $this->syncProductSizes($product, $sizes);
-        });
-        return redirect()->route('admin.products.index')->with('success', 'Thêm đềEuống thành công!');
+        return redirect()->route('admin.products.index')
+            ->with('success', 'Thêm thức uống thành công!');
     }
 
     public function edit(Product $product)
     {
-        $categories = Category::all();
-        $sizes = Size::all();
-        $sizePrices = $product->productSizes()
-            ->where('status', 'active')
-            ->pluck('price', 'size_id')
-            ->toArray();
-
-        return view('admin.products.form', compact('product', 'categories', 'sizes', 'sizePrices'));
+        return view('admin.products.form', [
+            'product' => $product,
+            'categories' => Category::query()->orderBy('name')->get(),
+            'sizes' => Size::query()->orderBy('name')->get(),
+            'sizePrices' => $product->productSizes()
+                ->where('status', 'active')
+                ->pluck('price', 'size_id')
+                ->toArray(),
+        ]);
     }
-
 
     public function update(Request $request, Product $product)
     {
-        $data = $request->validate([
-            'category_id' => 'required|exists:categories,id',
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'required|in:active,inactive',
-            'image' => 'nullable|image|max:2048',
-
-            // Bắt buộc có ít nhất một Size
-            'sizes' => 'required|array|min:1',
-
-            // Size phải tồn tại và không được trùng
-            'sizes.*.size_id' => 'required|integer|distinct|exists:sizes,id',
-
-            // Giá phải lớn hơn 0
-            'sizes.*.price' => 'required|numeric|gt:0',
-        ]);
-
-        // Tách Size khỏi dữ liệu sản phẩm
+        $data = $this->validatedProductData($request);
         $sizes = $data['sizes'];
         unset($data['sizes']);
 
+        $oldImage = $product->image;
         if ($request->hasFile('image')) {
-            $file = $request->file('image');
-            $filename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('uploads/products'), $filename);
-            $data['image'] = 'uploads/products/' . $filename;
+            $data['image'] = $this->storeProductImage($request);
         }
 
-        DB::transaction(function () use ($product, $data, $sizes) {
-            // Cập nhật thông tin sản phẩm
-            $product->update($data);
+        try {
+            DB::transaction(function () use ($product, $data, $sizes) {
+                // Khóa bản ghi để tránh hai request cùng cập nhật cấu hình Size.
+                $lockedProduct = Product::query()->lockForUpdate()->findOrFail($product->id);
+                $lockedProduct->update($data);
+                $this->syncProductSizes($lockedProduct, $sizes);
+            });
+        } catch (Throwable $exception) {
+            if (isset($data['image'])) {
+                $this->deleteProductImage($data['image']);
+            }
+            throw $exception;
+        }
 
-            // Đồng bềEdanh sách Size và giá mới
-            $this->syncProductSizes($product, $sizes);
-        });
+        if (isset($data['image']) && $oldImage !== $data['image']) {
+            $this->deleteProductImage($oldImage);
+        }
 
         return redirect()->route('admin.products.index')
-            ->with('success', 'Cập nhật đềEuống thành công!');
+            ->with('success', 'Cập nhật thức uống thành công!');
     }
-
 
     public function destroy(Product $product)
     {
-        $product->delete();
-        return redirect()->route('admin.products.index')->with('success', 'Đã xóa đềEuống!');
+        // OrderItem lưu snapshot tên Size, tên sản phẩm và giá.
+        // Không xóa Product đã xuất hiện trong đơn hàng để giữ liên kết kiểm tra lịch sử.
+        if (OrderItem::where('product_id', $product->id)->exists()) {
+            return back()->with(
+                'error',
+                'Sản phẩm đã phát sinh đơn hàng. Hãy chuyển trạng thái sang Ngừng bán thay vì xóa.'
+            );
+        }
+
+        // CartItem có FK restrictOnDelete, vì vậy không xóa sản phẩm đang có trong giỏ hàng.
+        if (CartItem::where('product_id', $product->id)->exists()) {
+            return back()->with(
+                'error',
+                'Sản phẩm đang nằm trong giỏ hàng. Vui lòng xử lý giỏ hàng trước khi xóa.'
+            );
+        }
+
+        DB::transaction(function () use ($product) {
+            // Các FK product_sizes và product_toppings đều restrictOnDelete.
+            ProductSize::where('product_id', $product->id)->delete();
+            ProductTopping::where('product_id', $product->id)->delete();
+            $product->delete();
+        });
+
+        $this->deleteProductImage($product->image);
+
+        return redirect()->route('admin.products.index')
+            ->with('success', 'Đã xóa thức uống!');
     }
 
     /**
-     * Đồng bềEdanh sách Size và giá của sản phẩm.
+     * Validate dữ liệu sản phẩm và các Size đi kèm.
+     */
+    private function validatedProductData(Request $request): array
+    {
+        $request->merge(['name' => trim((string) $request->input('name'))]);
+
+        return $request->validate([
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(fn ($query) => $query->where('status', 'active')),
+            ],
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'status' => ['required', Rule::in(['active', 'inactive'])],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'sizes' => ['required', 'array', 'min:1'],
+            'sizes.*.size_id' => ['required', 'integer', 'distinct', 'exists:sizes,id'],
+            'sizes.*.price' => ['required', 'integer', 'gt:0'],
+        ], [
+            'category_id.exists' => 'Danh mục không tồn tại hoặc đã ngừng hoạt động.',
+            'sizes.required' => 'Sản phẩm phải có ít nhất một Size.',
+            'sizes.min' => 'Sản phẩm phải có ít nhất một Size.',
+            'sizes.*.size_id.distinct' => 'Không được chọn trùng Size.',
+            'sizes.*.price.gt' => 'Giá của Size phải lớn hơn 0.',
+            'image.mimes' => 'Ảnh phải có định dạng JPG, JPEG, PNG hoặc WEBP.',
+        ]);
+    }
+
+    /**
+     * Cập nhật pivot theo kiểu lưu trạng thái thay vì detach.
+     * Giữ nguyên ID bản ghi product_sizes và tránh mất dấu cấu hình cũ.
      */
     private function syncProductSizes(Product $product, array $sizes): void
     {
-        $syncData = [];
+        $selectedSizeIds = [];
 
         foreach ($sizes as $size) {
-            $syncData[$size['size_id']] = [
-                'price' => $size['price'],
-                'status' => 'active',
-            ];
+            $sizeId = (int) $size['size_id'];
+            $selectedSizeIds[] = $sizeId;
+
+            ProductSize::updateOrCreate(
+                ['product_id' => $product->id, 'size_id' => $sizeId],
+                ['price' => (int) $size['price'], 'status' => 'active']
+            );
         }
 
-        // Thêm, cập nhật và loại bềEcác Size không còn được chọn
-        $product->sizes()->sync($syncData);
+        ProductSize::query()
+            ->where('product_id', $product->id)
+            ->whereNotIn('size_id', $selectedSizeIds)
+            ->update(['status' => 'inactive']);
+    }
+
+    /**
+     * Lưu ảnh bằng tên ngẫu nhiên, không sử dụng tên file do người dùng gửi lên.
+     * Đường dẫn uploads/products được giữ tương thích với các ảnh hiện có.
+     */
+    private function storeProductImage(Request $request): string
+    {
+        $directory = public_path('uploads/products');
+        File::ensureDirectoryExists($directory);
+
+        $file = $request->file('image');
+        $filename = Str::uuid()->toString() . '.' . $file->extension();
+        $file->move($directory, $filename);
+
+        return 'uploads/products/' . $filename;
+    }
+
+    /**
+     * Chỉ xóa file thuộc thư mục ảnh sản phẩm của ứng dụng.
+     */
+    private function deleteProductImage(?string $path): void
+    {
+        if (! $path || ! str_starts_with($path, 'uploads/products/')) {
+            return;
+        }
+
+        $fullPath = public_path($path);
+        if (File::exists($fullPath)) {
+            File::delete($fullPath);
+        }
     }
 }
