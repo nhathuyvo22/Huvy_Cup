@@ -158,7 +158,7 @@
                     <input type="text" name="transaction_code" class="form-control" value="{{ old('transaction_code', $order->payment?->transaction_code) }}" placeholder="VD: VCB123456">
                 </div>
                 @endif
-                @elseif($currentRole === 'delivery_staff' && $order->payment_method === 'cash' && $order->payment_status === 'unpaid')
+                @elseif($currentRole === 'delivery_staff' && $order->payment_method === 'cash' && $order->payment_status === 'unpaid' && $order->order_status === 'delivering')
                 <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" name="payment_status" value="paid" id="confirmCashPaid">
                     <label class="form-check-label small fw-medium" for="confirmCashPaid">

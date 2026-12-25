@@ -118,6 +118,10 @@ class OrderController extends Controller
                     if ($lockedOrder->payment_method !== 'cash' || $data['payment_status'] !== 'paid') {
                         return ['abort' => 403, 'message' => 'Nhân viên giao hàng chỉ được xác nhận đã thu tiền mặt!'];
                     }
+
+                    if ($oldStatus !== 'delivering' || ! in_array($newStatus, ['delivering', 'completed'], true)) {
+                        return ['error' => 'Chỉ được xác nhận đã thu tiền mặt khi đơn hàng đang giao (delivering) hoặc khi hoàn tất giao hàng!'];
+                    }
                 }
 
                 $effectivePaymentStatus = $data['payment_status'];

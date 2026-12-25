@@ -651,5 +651,34 @@ class FullOrderingFlowTest extends TestCase
             'delivery_staff_id' => $this->deliveryStaff->id,
         ])->assertSessionHas('success');
         $this->assertSame($this->deliveryStaff->id, $order->fresh()->delivery_staff_id);
+
+        // Delivery staff CANNOT confirm cash payment while status is still 'assigned'
+        $this->actingAs($this->deliveryStaff)->patch(route('admin.orders.updateStatus', $order), [
+            'order_status' => 'delivering',
+            'payment_status' => 'paid',
+        ])->assertSessionHas('error');
+        $this->assertSame('unpaid', $order->fresh()->payment_status);
+
+        // Delivery staff moves order to 'delivering'
+        $this->actingAs($this->deliveryStaff)->patch(route('admin.orders.updateStatus', $order), [
+            'order_status' => 'delivering',
+        ])->assertSessionHas('success');
+        $this->assertSame('delivering', $order->fresh()->order_status);
+
+        // Delivery staff CANNOT mark cash paid when marking 'delivery_failed'
+        $this->actingAs($this->deliveryStaff)->patch(route('admin.orders.updateStatus', $order), [
+            'order_status' => 'delivery_failed',
+            'payment_status' => 'paid',
+        ])->assertSessionHas('error');
+        $this->assertSame('unpaid', $order->fresh()->payment_status);
+
+        // Delivery staff CAN confirm cash paid while 'delivering' and transition to 'completed'
+        $this->actingAs($this->deliveryStaff)->patch(route('admin.orders.updateStatus', $order), [
+            'order_status' => 'completed',
+            'payment_status' => 'paid',
+        ])->assertSessionHas('success');
+        $this->assertSame('completed', $order->fresh()->order_status);
+        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame('paid', $order->fresh()->payment->payment_status);
     }
 }
