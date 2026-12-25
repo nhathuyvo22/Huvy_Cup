@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\ImageUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -26,7 +27,7 @@ class ProductDetailResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'description' => $this->description,
-            'image' => $this->image ? asset('storage/' . $this->image) : null,
+            'image' => ImageUrl::resolve($this->image),
             'category' => $this->whenLoaded('category', function () {
                 return [
                     'id' => $this->category->id,
@@ -48,7 +49,7 @@ class ProductDetailResource extends JsonResource
                         'id' => $topping->id,
                         'name' => $topping->name,
                         'price' => (int) $topping->price,
-                        'image' => $topping->image ? asset('storage/' . $topping->image) : null,
+                        'image' => ImageUrl::resolve($topping->image),
                     ];
                 })->values();
             }),
@@ -61,6 +62,15 @@ class ProductDetailResource extends JsonResource
                     'reason' => $conflict->reason,
                 ];
             })->values(),
+            'sugar_levels' => config('huvy_cup.sugar_levels', [0, 30, 50, 70, 100]),
+            'ice_levels' => config('huvy_cup.ice_levels', [0, 30, 50, 70, 100]),
+            'default_sugar_level' => (int) config('huvy_cup.default_sugar_level', 100),
+            'default_ice_level' => (int) config('huvy_cup.default_ice_level', 100),
+            'topping_limits' => [
+                'max_types' => (int) config('huvy_cup.topping.max_types', 5),
+                'max_quantity_per_topping' => (int) config('huvy_cup.topping.max_quantity_per_topping', 2),
+                'max_total_portions' => (int) config('huvy_cup.topping.max_total_portions', 6),
+            ],
         ];
     }
 }

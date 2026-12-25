@@ -117,11 +117,11 @@ class DatabaseSeeder extends Seeder
             $sizeL = Size::firstOrCreate(['name' => 'L'], ['description' => 'Size lớn (700ml)']);
 
             // 5. Toppings
-            Topping::firstOrCreate(['name' => 'Trân châu đen'], ['description' => 'Trân châu đường đen dẻo thơm', 'price' => 8000, 'status' => 'active']);
-            Topping::firstOrCreate(['name' => 'Trân châu trắng'], ['description' => 'Trân châu 3Q giòn sần sật', 'price' => 10000, 'status' => 'active']);
-            Topping::firstOrCreate(['name' => 'Kem Cheese'], ['description' => 'Lớp kem phô mai béo mặn', 'price' => 12000, 'status' => 'active']);
-            Topping::firstOrCreate(['name' => 'Thạch đào'], ['description' => 'Thạch đào giòn thanh mát', 'price' => 8000, 'status' => 'active']);
-            Topping::firstOrCreate(['name' => 'Pudding trứng'], ['description' => 'Pudding trứng mềm mịn', 'price' => 10000, 'status' => 'active']);
+            $tTranChauDen = Topping::firstOrCreate(['name' => 'Trân châu đen'], ['description' => 'Trân châu đường đen dẻo thơm', 'price' => 8000, 'status' => 'active']);
+            $tTranChauTrang = Topping::firstOrCreate(['name' => 'Trân châu trắng'], ['description' => 'Trân châu 3Q giòn sần sật', 'price' => 10000, 'status' => 'active']);
+            $tKemCheese = Topping::firstOrCreate(['name' => 'Kem Cheese'], ['description' => 'Lớp kem phô mai béo mặn', 'price' => 12000, 'status' => 'active']);
+            $tThachDao = Topping::firstOrCreate(['name' => 'Thạch đào'], ['description' => 'Thạch đào giòn thanh mát', 'price' => 8000, 'status' => 'active']);
+            $tPudding = Topping::firstOrCreate(['name' => 'Pudding trứng'], ['description' => 'Pudding trứng mềm mịn', 'price' => 10000, 'status' => 'active']);
 
             // 6. Products
             $p1 = Product::firstOrCreate(['name' => 'Trà Sữa Trân Châu Đường Đen'], [
@@ -182,6 +182,54 @@ class DatabaseSeeder extends Seeder
                     ProductSize::firstOrCreate(
                         ['product_id' => $product->id, 'size_id' => $sizeId],
                         ['price' => $price, 'status' => 'active']
+                    );
+                }
+            }
+
+            // 6.2. ProductToppings mẫu (chỉ gán khi bảng đang trống để không ghi đè dữ liệu CMS)
+            if (DB::table('product_toppings')->count() === 0) {
+                $tThachRauCau = Topping::where('name', 'Thạch rau câu')->first();
+
+                $productToppingsMap = [
+                    'Trà Sữa' => array_filter([$tTranChauDen->id, $tTranChauTrang->id, $tKemCheese->id, $tPudding->id]),
+                    'Trà Trái Cây' => array_filter([$tTranChauTrang->id, $tThachDao->id, $tThachRauCau?->id]),
+                    'Đá Xay' => array_filter([$tTranChauDen->id, $tKemCheese->id, $tPudding->id]),
+                    'Cà Phê' => array_filter([$tTranChauDen->id, $tKemCheese->id]),
+                ];
+
+                $allCategories = Category::with('products')->get();
+                foreach ($allCategories as $category) {
+                    $toppingIds = $productToppingsMap[$category->name] ?? [];
+                    if (empty($toppingIds)) {
+                        continue;
+                    }
+                    foreach ($category->products as $product) {
+                        $product->toppings()->syncWithoutDetaching($toppingIds);
+                    }
+                }
+            }
+
+            // 6.3. ToppingConflicts mẫu (chỉ thêm khi bảng đang trống, chuẩn hóa cặp min/max)
+            if (DB::table('topping_conflicts')->count() === 0) {
+                $conflictPairs = [
+                    [$tTranChauDen->id, $tTranChauTrang->id, 'warning', 'Hai loại trân châu có độ dai khác nhau, kết hợp có thể làm món uống quá đặc.'],
+                    [$tKemCheese->id, $tThachDao->id, 'block', 'Kem Cheese béo mặn không phù hợp với vị chua ngọt của Thạch đào.'],
+                    [$tKemCheese->id, $tPudding->id, 'warning', 'Kết hợp Kem Cheese và Pudding trứng sẽ khá béo ngậy.'],
+                ];
+
+                foreach ($conflictPairs as [$idA, $idB, $type, $reason]) {
+                    $minId = min($idA, $idB);
+                    $maxId = max($idA, $idB);
+                    \App\Models\ToppingConflict::firstOrCreate(
+                        [
+                            'topping_id' => $minId,
+                            'conflicting_topping_id' => $maxId,
+                        ],
+                        [
+                            'type' => $type,
+                            'reason' => $reason,
+                            'is_active' => true,
+                        ]
                     );
                 }
             }

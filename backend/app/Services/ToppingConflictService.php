@@ -103,7 +103,7 @@ class ToppingConflictService
 
         $errors = [];
 
-        // 2. Kiểm tra topping tồn tại & đang active (status == 1)
+        // 2. Kiểm tra topping tồn tại & đang active (status === 'active')
         foreach ($ids as $id) {
             $topping = $toppings->get($id);
             if (! $topping) {
@@ -153,6 +153,89 @@ class ToppingConflictService
             'errors' => $errors,
             'warnings' => $warnings,
             'toppings' => $toppings->values(),
+        ];
+    }
+
+    /**
+     * Kiểm tra danh sách topping kèm số lượng từng phần trên mỗi ly.
+     *
+     * @param  array<int, array{topping_id: mixed, quantity: mixed}>  $toppingItems
+     * @return array{
+     *   valid: bool,
+     *   errors: array<int, string>,
+     *   warnings: array<int, array<string, mixed>>,
+     *   toppings: Collection,
+     *   normalized_items: array<int, array{topping_id: int, quantity: int}>
+     * }
+     */
+    public function validateSelectionWithQuantities(Product $product, array $toppingItems): array
+    {
+        if (empty($toppingItems)) {
+            return [
+                'valid' => true,
+                'errors' => [],
+                'warnings' => [],
+                'toppings' => collect(),
+                'normalized_items' => [],
+            ];
+        }
+
+        $maxTypes = (int) config('huvy_cup.topping.max_types', 5);
+        $maxQtyPerTopping = (int) config('huvy_cup.topping.max_quantity_per_topping', 2);
+        $maxTotalPortions = (int) config('huvy_cup.topping.max_total_portions', 6);
+
+        $errors = [];
+        $seenIds = [];
+        $normalizedItems = [];
+        $totalPortions = 0;
+
+        foreach ($toppingItems as $item) {
+            $toppingId = (int) ($item['topping_id'] ?? 0);
+            $quantity = (int) ($item['quantity'] ?? 0);
+
+            if ($toppingId <= 0) {
+                $errors[] = 'Topping ID không hợp lệ.';
+                continue;
+            }
+
+            if (isset($seenIds[$toppingId])) {
+                $errors[] = "Topping ID {$toppingId} bị trùng lặp trong cùng một ly.";
+                continue;
+            }
+            $seenIds[$toppingId] = true;
+
+            if ($quantity < 1 || $quantity > $maxQtyPerTopping) {
+                $errors[] = "Mỗi loại topping chỉ được chọn từ 1 đến {$maxQtyPerTopping} phần mỗi ly.";
+                continue;
+            }
+
+            $totalPortions += $quantity;
+            $normalizedItems[] = [
+                'topping_id' => $toppingId,
+                'quantity' => $quantity,
+            ];
+        }
+
+        if (count($seenIds) > $maxTypes) {
+            $errors[] = "Mỗi ly chỉ được chọn tối đa {$maxTypes} loại topping.";
+        }
+
+        if ($totalPortions > $maxTotalPortions) {
+            $errors[] = "Mỗi ly chỉ được chọn tối đa {$maxTotalPortions} phần topping.";
+        }
+
+        $ids = array_keys($seenIds);
+        $baseResult = $this->validateSelection($product, $ids);
+        $allErrors = array_values(array_merge($errors, $baseResult['errors']));
+
+        usort($normalizedItems, fn (array $a, array $b) => $a['topping_id'] <=> $b['topping_id']);
+
+        return [
+            'valid' => empty($allErrors),
+            'errors' => $allErrors,
+            'warnings' => $baseResult['warnings'],
+            'toppings' => $baseResult['toppings'],
+            'normalized_items' => $normalizedItems,
         ];
     }
 
