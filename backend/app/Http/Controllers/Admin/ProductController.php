@@ -1,20 +1,20 @@
 <?php
 
-namespace App\\Http\\Controllers\\Admin;
+namespace App\Http\Controllers\Admin;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\CartItem;
-use App\\Models\\Category;
-use App\\Models\\OrderItem;
-use App\\Models\\Product;
-use App\\Models\\ProductSize;
-use App\\Models\\ProductTopping;
-use App\\Models\\Size;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\File;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\CartItem;
+use App\Models\Category;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\ProductSize;
+use App\Models\ProductTopping;
+use App\Models\Size;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class ProductController extends Controller
