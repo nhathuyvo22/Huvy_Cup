@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Http\\Resources;
+namespace App\Http\Resources;
 
-use Illuminate\\Http\\Request;
-use Illuminate\\Http\\Resources\\Json\\JsonResource;
-use Illuminate\\Support\\Collection;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 class ProductDetailResource extends JsonResource
 {
